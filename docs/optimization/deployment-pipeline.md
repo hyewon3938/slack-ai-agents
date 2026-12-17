@@ -1,6 +1,7 @@
 # 배포 파이프라인 최적화 (GHCR 기반 이미지 빌드)
 
 > 2026-04-10, Issue #227 / PR #228, #229, #230
+> 2026-12-17 멀티 아키텍처 빌드로 바꾼 내용은 아래 「멀티 아키텍처 빌드 (2026-12, #682)」 절에 있다.
 
 ## TL;DR
 
@@ -356,6 +357,42 @@ BuildKit cache mount 디렉토리는 컨테이너 내부에서 rmdir 불가. `ya
 배포는 성공했으나 컨테이너가 재시작 루프에 빠졌다. 빌드 이미지의 대상 플랫폼이 실제 배포 서버의 런타임과 맞지 않아 실행 포맷 에러가 발생했다. 빌드 러너와 플랫폼 옵션을 배포 환경과 일치시켜 해결.
 
 **교훈**: 외부 런타임과 엮인 파이프라인 설계 시 대상 환경의 실제 플랫폼/아키텍처를 설계 전 현장 검증하는 루틴을 선제적으로 추가해야 한다. 문서에 적힌 환경 정보가 최신 상태라고 가정하지 말 것.
+
+---
+
+## 멀티 아키텍처 빌드 (2026-12, #682)
+
+운영 서버를 arm64 A1 인스턴스로 옮기는 동안([ADR-0068](../adr/0068-arm64-a1-host-migration.md)) 옛 x86 서버와 새 arm64 서버가 같은 태그로 배포를 받도록, 이미지를 linux/amd64와 linux/arm64로 함께 빌드해 한 태그에 묶었다. 위 「GitHub Actions workflow」 절의 단일 플랫폼 job은 아래 job 2개로 바뀌었다.
+
+```
+GitHub Actions
+├── CI
+├── Build Image (matrix)
+│    ├── linux/amd64 → ubuntu-latest
+│    └── linux/arm64 → ubuntu-24.04-arm
+│         └── 태그 없이 digest로 푸시하고 digest를 artifact로 넘김
+├── Publish Multi-arch Image
+│    ├── imagetools create → latest, sha-<short> 인덱스
+│    ├── 인덱스에 두 플랫폼이 모두 있는지 확인
+│    └── ghcr-cleanup (keep-n-tagged 10, latest 제외, validate: true)
+└── Deploy to Server
+```
+
+- 플랫폼마다 그 아키텍처의 러너에서 빌드한다. 공개 저장소라 arm64 러너를 추가 비용 없이 쓸 수 있다.
+- GHA 캐시는 플랫폼별 범위(`build-linux-amd64`, `build-linux-arm64`)로 나눠서 두 job이 서로의 캐시를 덮어쓰지 않게 했다.
+- 레지스트리 정리는 #521부터 `actions/delete-package-versions` 대신 `dataaxiom/ghcr-cleanup-action`을 쓴다. 이 액션은 태그 붙은 멀티 아키텍처 인덱스의 하위 이미지를 지우지 않는다. 플랫폼별 이미지는 인덱스로 묶이기 전까지 태그가 없어서 정리 단계를 묶는 job의 마지막에 한 번만 두었고, `validate: true`로 정리 뒤 하위 이미지가 빠진 인덱스가 있으면 경고를 남긴다.
+- 서버는 `docker compose pull`로 자기 아키텍처에 맞는 이미지를 받으므로 `deploy.sh`와 `docker-compose.yml`은 바꾸지 않았다.
+
+### 빌드 방식 측정
+
+같은 커밋으로 amd64 러너의 QEMU 에뮬레이션 빌드와 플랫폼별 러너 빌드를 함께 돌려 `Build and push` 단계 시간을 쟀다.
+
+| 방식 | 캐시 없음 | 캐시 있음 |
+|------|-----------|-----------|
+| amd64 러너에서 QEMU로 두 플랫폼 | 146초 | 68초 |
+| 플랫폼별 러너 (두 job 동시) | amd64 48초, arm64 47초 | amd64 18초, arm64 16초 |
+
+QEMU 방식에서는 arm64 쪽 `yarn build`(tsc)가 에뮬레이션으로 캐시 없을 때 60초, 있을 때 43초 걸린 것이 가장 컸다. 플랫폼별 러너 방식은 묶는 job을 위해 러너를 한 번 더 띄워서 파이프라인이 \~20\~30초 늘어날 것으로 추정했고, 그래도 QEMU보다 짧아서 이 방식을 골랐다. 실제로 늘어난 시간은 이 변경 뒤 main 배포 실행에서 확인한다.
 
 ---
 
