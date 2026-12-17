@@ -181,6 +181,10 @@ features/schedule/
 - `category_type`은 child 우선(`c.type`), 없으면 parent(`p.type`), 둘 다 없으면 `'task'` (`COALESCE(c.type, p.type, 'task') = 'task'`)
 - **단일 소스**: `src/shared/life/queries-schedule.ts`의 `countOverdueTasks(today, userId)` — 아침 크론 잔소리(insights `detectOverdue`)와 일정 맥락(`queryScheduleContext`)이 공유. 정의가 두 곳에 갈라져 event 타입이 오집계되던 문제를 헬퍼 단일화로 해소
 
+## 메뉴 구조와 디자인 토큰 (#675)
+
+> TODO(`/build`): 구현 후 본문 채우기
+
 ## 관련 Slack 에이전트
 
 - **채널**: #life
