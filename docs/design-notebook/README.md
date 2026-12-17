@@ -25,6 +25,7 @@ docs/design-notebook/
 ├── insight-engine-v2.md            # 마스터 #393 — 프로액티브 인사이트 v2
 ├── fortune-rework.md               # 마스터 #421 — 사주 풀이 시스템 책임 분리 + 주간 분석 재설계
 ├── schedule-centric-redesign.md     # 마스터 #675 — 일정 중심 웹 대시보드, 메뉴 축소와 디자인 개편
+├── arm-host-migration.md            # 마스터 #681 — 운영 서버의 arm64 A1 인스턴스 이전
 └── <master-slug>.md                # 다른 마스터 (있을 때마다)
 ```
 
@@ -51,3 +52,4 @@ docs/design-notebook/
 - [discovery-refinement.md](./discovery-refinement.md) — 발굴 엔진 측정 타당성 + 카드 UX (마스터 #504)
 - [signal-seed-precision.md](./signal-seed-precision.md) — 신호·시드 측정 정밀화 (마스터 #508)
 - [sql-tool-db-role.md](./sql-tool-db-role.md) — SQL 도구 전용 DB 역할과 연결 분리 (마스터 #663)
+- [arm-host-migration.md](./arm-host-migration.md) — 운영 서버의 arm64 A1 인스턴스 이전 (마스터 #681)
