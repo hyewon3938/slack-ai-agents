@@ -24,6 +24,7 @@ docs/design-notebook/
 ├── README.md                       # 이 파일
 ├── insight-engine-v2.md            # 마스터 #393 — 프로액티브 인사이트 v2
 ├── fortune-rework.md               # 마스터 #421 — 사주 풀이 시스템 책임 분리 + 주간 분석 재설계
+├── schedule-centric-redesign.md     # 마스터 #675 — 일정 중심 웹 대시보드, 메뉴 축소와 디자인 개편
 └── <master-slug>.md                # 다른 마스터 (있을 때마다)
 ```
 
