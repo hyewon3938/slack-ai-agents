@@ -190,6 +190,8 @@ gh workflow run uptime-check.yml
 
 코드 배포는 새 이미지를 받아 app 컨테이너를 다시 띄우는 일만 하므로, 호스트를 새로 만들면 아래 항목을 손으로 다시 넣어야 한다. 위에서부터 순서대로 진행하고, 항목마다 붙은 확인 명령은 VM 안에서 실행한다.
 
+배포 이미지는 linux/amd64와 linux/arm64를 한 태그에 묶은 멀티 아키텍처 이미지라서, `docker compose pull`이 VM의 CPU 아키텍처에 맞는 이미지를 골라 받는다. VM 아키텍처는 `uname -m`으로 확인하고 x86 인스턴스는 `x86_64`, A1 인스턴스는 `aarch64`로 나온다. amd64 빌드는 x86 인스턴스를 모두 정리한 뒤 뺄 예정이라([ADR-0068](../adr/0068-arm64-a1-host-migration.md)), 그 뒤에 x86 VM을 새로 만들면 받을 이미지가 없다.
+
 1. **스왑 파일 2GB** — 메모리가 작은 VM이라 스왑이 없으면 순간 부하에도 바로 OOM이 난다
    ```bash
    sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
@@ -201,7 +203,7 @@ gh workflow run uptime-check.yml
    echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system
    ```
    확인: `cat /proc/sys/vm/swappiness`가 `10`
-3. **Docker와 compose 플러그인** — Docker 공식 apt 저장소로 설치하고 부팅 때 자동으로 시작하게 둔다
+3. **Docker와 compose 플러그인** — Docker 공식 apt 저장소로 설치하고 부팅 때 자동으로 시작하게 둔다. 이 저장소는 arm64 패키지도 제공해서 A1 인스턴스에서도 같은 방법으로 설치한다
 
    확인: `docker compose version`이 나오고 `systemctl is-enabled docker`가 `enabled`
 4. **저장소 체크아웃과 배포 스크립트** — 배포 워크플로는 SSH로 `bash ~/deploy.sh`를 실행하고, 이 스크립트가 `~/slack-ai-agents`에서 git으로 `docker-compose.yml`과 마이그레이션 파일을 최신으로 맞춘다. 그래서 저장소를 홈 아래 `slack-ai-agents`로 클론해 두고, 저장소에 없는 `deploy.sh`는 [배포 파이프라인 문서](../optimization/deployment-pipeline.md)의 「배포 서버 측 deploy.sh」 절 내용으로 만들어 실행 권한을 준다
@@ -221,7 +223,7 @@ gh workflow run uptime-check.yml
    ```bash
    docker login ghcr.io -u <GitHub 사용자명>   # 비밀번호 자리에 토큰 입력
    ```
-   확인: `cd ~/slack-ai-agents && docker compose pull app`이 성공한다
+   확인: `cd ~/slack-ai-agents && docker compose pull app`이 성공하고, `docker image inspect --format '{{.Architecture}}' ghcr.io/hyewon3938/slack-ai-agents:latest`가 VM 아키텍처와 같은 값(`x86_64`면 `amd64`, `aarch64`면 `arm64`)을 보여 준다
 8. **80/443 포트 개방** — 클라우드 콘솔의 보안 목록과 호스트 iptables 두 곳을 모두 열어야 한다. 이 VM의 기본 이미지는 iptables INPUT 끝에 REJECT 규칙이 있어서 콘솔만 열면 연결이 막힌다
    ```bash
    sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
