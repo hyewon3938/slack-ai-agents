@@ -1,0 +1,54 @@
+# 임시 측정용 워크플로. 머지 전에 지운다.
+# 레지스트리에 푸시하지 않고 빌드 시간만 잰다.
+name: Multiarch Bench
+
+on:
+  push:
+    branches: [ci/682-multiarch-build]
+
+jobs:
+  qemu:
+    name: QEMU amd64+arm64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Bust src layer
+        run: echo "// bench ${{ github.run_id }}" >> src/app.ts
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha,scope=bench-qemu
+          cache-to: type=gha,mode=max,scope=bench-qemu
+          provenance: false
+
+  native:
+    name: Native ${{ matrix.platform }}
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            scope: bench-amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            scope: bench-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Bust src layer
+        run: echo "// bench ${{ github.run_id }}" >> src/app.ts
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.scope }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
+          provenance: false
