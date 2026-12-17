@@ -188,16 +188,60 @@ gh workflow run uptime-check.yml
 
 ### VM 재프로비저닝 체크리스트
 
-호스트를 새로 만들거나 갈아엎을 때 아래 두 가지는 코드 배포로 따라오지 않는다 — 수동으로 다시 넣어야 한다.
+코드 배포는 새 이미지를 받아 app 컨테이너를 다시 띄우는 일만 하므로, 호스트를 새로 만들면 아래 항목을 손으로 다시 넣어야 한다. 위에서부터 순서대로 진행하고, 항목마다 붙은 확인 명령은 VM 안에서 실행한다.
 
-1. **스왑 성향 하향** — 커널이 스왑으로 압력을 흡수해버리면 아무도 죽지 않고 다 같이 느려져서 자정(自淨)이 일어나지 않는다. 값을 낮춰 압력이 스래싱 대신 OOM으로 빠르게 판정되게 한다
+1. **스왑 파일 2GB** — 메모리가 작은 VM이라 스왑이 없으면 순간 부하에도 바로 OOM이 난다
+   ```bash
+   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+   ```
+   확인: `swapon --show`에 `/swapfile`이 2G로 나온다
+2. **스왑 성향 하향** — 커널이 스왑으로 압력을 받아내면 어떤 프로세스도 죽지 않고 전부 느려져서, 원인 워크로드가 끝날 때까지 회복되지 않는다. 값을 낮춰 두면 스래싱이 길게 이어지는 대신 OOM으로 빨리 정리된다
    ```bash
    echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system
    ```
-2. **컨테이너 메모리 상한** — `docker-compose.yml`의 `mem_limit`/`mem_reservation`/`oom_score_adj`. 재배포 후 적용 여부 확인
+   확인: `cat /proc/sys/vm/swappiness`가 `10`
+3. **Docker와 compose 플러그인** — Docker 공식 apt 저장소로 설치하고 부팅 때 자동으로 시작하게 둔다
+
+   확인: `docker compose version`이 나오고 `systemctl is-enabled docker`가 `enabled`
+4. **저장소 체크아웃과 배포 스크립트** — 배포 워크플로는 SSH로 `bash ~/deploy.sh`를 실행하고, 이 스크립트가 `~/slack-ai-agents`에서 git으로 `docker-compose.yml`과 마이그레이션 파일을 최신으로 맞춘다. 그래서 저장소를 홈 아래 `slack-ai-agents`로 클론해 두고, 저장소에 없는 `deploy.sh`는 [배포 파이프라인 문서](../optimization/deployment-pipeline.md)의 「배포 서버 측 deploy.sh」 절 내용으로 만들어 실행 권한을 준다
+
+   확인: `ls ~/deploy.sh ~/slack-ai-agents/.git`
+5. **VM `.env`** — `.env.example`의 키를 모두 채우고 권한을 600으로 둔다. heartbeat 키 3개는 위 [설정 절차](#설정-절차), `R2_REMOTE`는 [DB 백업 문서](db-backup.md)에 설명이 있다
+
+   확인: `stat -c %a ~/slack-ai-agents/.env`가 `600`. 값은 파일을 출력하지 말고 키 이름으로만 확인한다
+6. **DB TLS 인증서** — db 컨테이너가 `pg-ssl/server.crt`와 `pg-ssl/server.key`를 마운트해 `ssl=on`으로 뜨기 때문에, 두 파일이 없으면 db가 시작하지 않는다. 자체 서명 인증서로 만들고 postgres 컨테이너 사용자(uid 70)가 읽을 수 있게 소유자를 바꾼다
    ```bash
-   ssh oracle-prod "docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemoryReservation}} {{.HostConfig.OomScoreAdj}}' slack-ai-agents slack-ai-agents-db"
+   cd ~/slack-ai-agents && mkdir -p pg-ssl
+   openssl req -new -x509 -days 3650 -nodes -subj "/CN=db" -keyout pg-ssl/server.key -out pg-ssl/server.crt
+   sudo chown 70:70 pg-ssl/server.crt pg-ssl/server.key && sudo chmod 600 pg-ssl/server.key
    ```
+   확인: `stat -c '%u %a' pg-ssl/server.key`가 `70 600`
+7. **GHCR 로그인** — `deploy.sh`의 `docker compose pull`은 `~/.docker/config.json`에 저장된 인증을 쓴다. 패키지 읽기 권한(`read:packages`)만 있는 GitHub 토큰으로 로그인한다
+   ```bash
+   docker login ghcr.io -u <GitHub 사용자명>   # 비밀번호 자리에 토큰 입력
+   ```
+   확인: `cd ~/slack-ai-agents && docker compose pull app`이 성공한다
+8. **80/443 포트 개방** — 클라우드 콘솔의 보안 목록과 호스트 iptables 두 곳을 모두 열어야 한다. 이 VM의 기본 이미지는 iptables INPUT 끝에 REJECT 규칙이 있어서 콘솔만 열면 연결이 막힌다
+   ```bash
+   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+   sudo netfilter-persistent save
+   ```
+   확인: `sudo iptables -L INPUT -n | grep -E 'dpt:(80|443)'`
+9. **Caddy 리버스 프록시** — 바깥 HTTPS 요청을 받아 TLS를 끝내고 루프백 `127.0.0.1:3100`의 app으로 넘긴다. 웹 대시보드가 DB 프록시 API를 이 경로로 부르므로 Caddy가 없으면 웹에서 데이터를 읽지 못한다. 컨테이너가 아니라 Caddy 공식 apt 저장소로 설치하는 호스트 서비스이고, Caddyfile은 저장소에 없어서 `/etc/caddy/Caddyfile`에 도메인과 `reverse_proxy 127.0.0.1:3100`을 직접 적는다. DNS가 새 VM을 가리켜야 인증서가 발급된다
+
+   확인: `systemctl is-active caddy`가 `active`이고 웹 `/api/health`가 200
+10. **DB 백업과 복원** — rclone 설치, remote 설정, crontab 등록은 [DB 백업 문서](db-backup.md) 1\~3절대로 한다. VM 시간대가 UTC라 crontab의 `0 19 * * *`이 한국 시각 04:00이다. 데이터를 옮겨야 하면 같은 문서 4절로 최신 백업을 복원한다
+
+    확인: `crontab -l | grep backup-db`
+11. **배포 워크플로 secrets와 첫 배포** — VM 주소나 접속 사용자가 바뀌면 GitHub 저장소 secrets `SSH_HOST`·`SSH_USER`·`SSH_PRIVATE_KEY`를 새 값으로 바꾸고, 그 개인키의 공개키를 VM `~/.ssh/authorized_keys`에 넣는다. 그다음 `gh workflow run deploy.yml`로 첫 배포를 돌린다
+
+    확인: 워크플로가 성공하고 부팅 로그에 `[Heartbeat] 업타임 heartbeat 시작`이 찍힌다
+12. **컨테이너 메모리 상한** — `docker-compose.yml`의 `mem_limit`/`mem_reservation`/`oom_score_adj`는 배포로 따라오지만, 첫 배포 뒤 실제로 적용됐는지 확인한다
+    ```bash
+    docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemoryReservation}} {{.HostConfig.OomScoreAdj}}' slack-ai-agents slack-ai-agents-db
+    ```
 
 > 상한은 **보호가 아니라 억제**다. 이 스택이 경합의 원인이 되지 않게 자기를 묶는 장치이지, 바깥에서 오는 압력을 막아주지 않는다. 상세 근거는 [ADR-0063](../adr/0063-resource-contention-uptime-judgment.md).
 
