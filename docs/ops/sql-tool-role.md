@@ -1,6 +1,6 @@
 # SQL 도구 전용 DB 역할
 
-> 최종 갱신: 2026-11-25
+> 최종 갱신: 2026-12-18
 > 관련: [ADR-0067](../adr/0067-sql-tool-db-role.md), [설계 노트](../design-notebook/sql-tool-db-role.md)
 
 LLM이 작성한 SQL은 `query_db`와 `modify_db`를 거쳐 봇 안의 두 번째 연결 풀에서 실행되고, 이 풀은 권한을 줄인 전용 DB 역할로 접속한다. 이 문서는 운영자가 그 역할을 한 번 만들고 서버에 연결 문자열을 등록하는 절차를 적는다.
@@ -105,6 +105,20 @@ SQL_TOOL_DATABASE_URL=postgresql://sql_tool:<비밀번호>@<호스트>:<포트>/
 `scripts/restore-db.sh`는 권한 정보를 빼고 복원하므로 복원 직후 도구 역할의 테이블 권한이 비어 있다. 역할 자체와 비밀번호는 DB 클러스터에 남아 있어 다시 만들 필요가 없고, 봇을 다시 시작하면 동기화가 권한을 되돌린다. 절차는 [db-backup.md](./db-backup.md) 4장에도 있다.
 
 DB 컨테이너의 데이터 볼륨까지 새로 만든 경우에는 역할도 사라지므로 2장부터 다시 한다.
+
+### 다른 서버로 옮긴 경우
+
+역할과 비밀번호는 덤프에 들어가지 않아서, 새 서버에 덤프를 복원해도 두 역할의 비밀번호가 옛 서버와 같아지지 않는다. 도구 역할은 2장 스크립트로 새로 만들고, 앱 역할(`POSTGRES_USER`)은 볼륨을 처음 만들 때 `POSTGRES_PASSWORD` 값으로 생기는데, 이 값이 `DATABASE_URL`에 적힌 비밀번호와 다르면 봇이 시작하자마자 인증 오류로 재시작을 되풀이한다.
+
+옛 서버가 남아 있으면 옛 클러스터의 비밀번호 해시를 새 클러스터로 복사하는 쪽이 가장 확실하다. 아래 명령은 옛 서버에서 `ALTER ROLE` 문장을 만들어 SSH 파이프로 새 서버의 `psql`에 바로 넘기므로, 해시가 터미널이나 파일에 남지 않는다. 2장 스크립트로 도구 역할을 만든 뒤에 실행한다.
+
+```bash
+ssh <옛 서버> "docker exec slack-ai-agents-db psql -U <관리 역할> -d <DB 이름> -Atc \
+  \"SELECT format('ALTER ROLE %I PASSWORD %L;', rolname, rolpassword) FROM pg_authid WHERE rolname IN ('<관리 역할>', 'sql_tool')\"" \
+  | ssh <새 서버> "docker exec -i slack-ai-agents-db psql -U <관리 역할> -d <DB 이름> -q"
+```
+
+`pg_authid`는 슈퍼유저만 읽을 수 있고, 관리 역할은 컨테이너가 처음 만든 슈퍼유저라 이 명령을 실행할 수 있다. 실행한 뒤 봇을 다시 시작하고 시작 로그에서 DB 연결과 `[SQL 권한] 도구 역할 권한 동기화 완료`를 확인한다.
 
 ---
 

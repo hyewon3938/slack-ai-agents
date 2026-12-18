@@ -212,7 +212,7 @@ gh workflow run uptime-check.yml
 5. **VM `.env`** — `.env.example`의 키를 모두 채우고 권한을 600으로 둔다. heartbeat 키 3개는 위 [설정 절차](#설정-절차), `R2_REMOTE`는 [DB 백업 문서](db-backup.md)에 설명이 있다
 
    확인: `stat -c %a ~/slack-ai-agents/.env`가 `600`. 값은 파일을 출력하지 말고 키 이름으로만 확인한다
-6. **DB TLS 인증서** — db 컨테이너가 `pg-ssl/server.crt`와 `pg-ssl/server.key`를 마운트해 `ssl=on`으로 뜨기 때문에, 두 파일이 없으면 db가 시작하지 않는다. 자체 서명 인증서로 만들고 postgres 컨테이너 사용자(uid 70)가 읽을 수 있게 소유자를 바꾼다
+6. **DB TLS 인증서** — db 컨테이너가 `pg-ssl/server.crt`와 `pg-ssl/server.key`를 마운트해 `ssl=on`으로 뜨기 때문에, 두 파일이 없으면 db가 시작하지 않는다. 옛 서버에서 옮길 때는 옛 서버의 두 파일을 그대로 복사하고, 처음 만드는 서버라면 자체 서명 인증서로 만든다. 어느 쪽이든 postgres 컨테이너 사용자(uid 70)가 읽을 수 있게 소유자를 바꾼다
    ```bash
    cd ~/slack-ai-agents && mkdir -p pg-ssl
    openssl req -new -x509 -days 3650 -nodes -subj "/CN=db" -keyout pg-ssl/server.key -out pg-ssl/server.crt
@@ -224,23 +224,30 @@ gh workflow run uptime-check.yml
    docker login ghcr.io -u <GitHub 사용자명>   # 비밀번호 자리에 토큰 입력
    ```
    확인: `cd ~/slack-ai-agents && docker compose pull app`이 성공하고, `docker image inspect --format '{{.Architecture}}' ghcr.io/hyewon3938/slack-ai-agents:latest`가 VM 아키텍처와 같은 값(`x86_64`면 `amd64`, `aarch64`면 `arm64`)을 보여 준다
-8. **80/443 포트 개방** — 클라우드 콘솔의 보안 목록과 호스트 iptables 두 곳을 모두 열어야 한다. 이 VM의 기본 이미지는 iptables INPUT 끝에 REJECT 규칙이 있어서 콘솔만 열면 연결이 막힌다
+8. **80/443 포트 개방** — 클라우드 콘솔의 보안 목록과 호스트 iptables 두 곳을 모두 열어야 한다. 이 VM의 기본 이미지는 iptables INPUT 끝에 REJECT 규칙이 있어서 콘솔만 열면 연결이 막힌다. REJECT 규칙의 번호는 이미지마다 달라서, 먼저 번호를 확인하고 허용 규칙을 그 번호에 넣어 REJECT 앞에 오게 한다
    ```bash
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+   sudo iptables -L INPUT -n --line-numbers   # REJECT 줄의 번호를 N으로 쓴다
+   sudo iptables -I INPUT N -m state --state NEW -p tcp --dport 80 -j ACCEPT
+   sudo iptables -I INPUT N -m state --state NEW -p tcp --dport 443 -j ACCEPT
    sudo netfilter-persistent save
    ```
-   확인: `sudo iptables -L INPUT -n | grep -E 'dpt:(80|443)'`
+   확인: `sudo iptables -L INPUT -n --line-numbers`에서 `dpt:80`과 `dpt:443` 줄이 REJECT 줄보다 위에 있다
 9. **Caddy 리버스 프록시** — 바깥 HTTPS 요청을 받아 TLS를 끝내고 루프백 `127.0.0.1:3100`의 app으로 넘긴다. 웹 대시보드가 DB 프록시 API를 이 경로로 부르므로 Caddy가 없으면 웹에서 데이터를 읽지 못한다. 컨테이너가 아니라 Caddy 공식 apt 저장소로 설치하는 호스트 서비스이고, Caddyfile은 저장소에 없어서 `/etc/caddy/Caddyfile`에 도메인과 `reverse_proxy 127.0.0.1:3100`을 직접 적는다. DNS가 새 VM을 가리켜야 인증서가 발급된다
 
-   확인: `systemctl is-active caddy`가 `active`이고 웹 `/api/health`가 200
-10. **DB 백업과 복원** — rclone 설치, remote 설정, crontab 등록은 [DB 백업 문서](db-backup.md) 1\~3절대로 한다. VM 시간대가 UTC라 crontab의 `0 19 * * *`이 한국 시각 04:00이다. 데이터를 옮겨야 하면 같은 문서 4절로 최신 백업을 복원한다
+   확인: `systemctl is-active caddy`가 `active`이고, Caddy 도메인의 `/health`가 200과 `"ok":true`를 돌려준다. 이 경로는 app이 DB에 `SELECT 1`을 보내 본 결과라서 Caddy와 DB 프록시, DB를 함께 확인한다. 웹 `/api/health`는 DB를 거치지 않으므로 웹 확인은 대시보드에서 일정을 읽고 고쳐 보는 것으로 한다
+10. **DB 백업과 복원** — rclone 설치, remote 설정, crontab 등록은 [DB 백업 문서](db-backup.md) 1\~3절대로 한다. VM 시간대가 UTC라 crontab의 `0 19 * * *`이 한국 시각 04:00이다. 데이터를 옮겨야 하면 같은 문서 4절의 「다른 서버로 옮기는 복원」대로 db만 먼저 띄워 최신 백업을 복원한다
 
     확인: `crontab -l | grep backup-db`
-11. **배포 워크플로 secrets와 첫 배포** — VM 주소나 접속 사용자가 바뀌면 GitHub 저장소 secrets `SSH_HOST`·`SSH_USER`·`SSH_PRIVATE_KEY`를 새 값으로 바꾸고, 그 개인키의 공개키를 VM `~/.ssh/authorized_keys`에 넣는다. 그다음 `gh workflow run deploy.yml`로 첫 배포를 돌린다
+11. **DB 역할 비밀번호** — 앱 역할과 SQL 도구 역할의 비밀번호는 덤프에 들어가지 않는다. 데이터 볼륨을 새로 만들어 복원했다면 [SQL 도구 역할 문서](sql-tool-role.md) 2장으로 도구 역할을 만들고, 5장의 「다른 서버로 옮긴 경우」대로 두 역할의 비밀번호를 옛 서버와 맞춘다. 맞추지 않으면 app이 앱 역할 인증 오류로 재시작을 되풀이한다
+
+    확인: app 시작 로그에 인증 오류가 없고 `[SQL 권한] 도구 역할 권한 동기화 완료`가 찍힌다
+12. **배포 워크플로 secrets와 첫 배포** — VM 주소나 접속 사용자가 바뀌면 GitHub 저장소 secrets `SSH_HOST`·`SSH_USER`·`SSH_PRIVATE_KEY`를 새 값으로 바꾸고, 그 개인키의 공개키를 VM `~/.ssh/authorized_keys`에 넣는다. 그다음 `gh workflow run deploy.yml`로 첫 배포를 돌린다
 
     확인: 워크플로가 성공하고 부팅 로그에 `[Heartbeat] 업타임 heartbeat 시작`이 찍힌다
-12. **컨테이너 메모리 상한** — `docker-compose.yml`의 `mem_limit`/`mem_reservation`/`oom_score_adj`는 배포로 따라오지만, 첫 배포 뒤 실제로 적용됐는지 확인한다
+13. **Slack 메시지 수신** — 시작 로그에 Socket Mode 실행이 찍혀도 이벤트를 받지 못하는 경우가 있었다. 첫 배포 뒤 봇이 듣는 채널에 메시지를 보내 답이 오는지 보고, 답이 없고 app 로그에도 받은 흔적이 없으면 `docker compose restart app`으로 연결을 새로 연다
+
+    확인: 채널 메시지에 봇이 답한다
+14. **컨테이너 메모리 상한** — `docker-compose.yml`의 `mem_limit`/`mem_reservation`/`oom_score_adj`는 배포로 따라오지만, 첫 배포 뒤 실제로 적용됐는지 확인한다
     ```bash
     docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.MemoryReservation}} {{.HostConfig.OomScoreAdj}}' slack-ai-agents slack-ai-agents-db
     ```
