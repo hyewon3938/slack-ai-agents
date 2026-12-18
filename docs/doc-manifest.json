@@ -75,6 +75,11 @@
       ]
     },
     {
+      "glob": "docs/design-system.md",
+      "kind": "current",
+      "sources": ["web/src/app/globals.css", "web/src/app/layout.tsx", "web/src/components/ui/**"]
+    },
+    {
       "glob": "docs/domains/schedule.md",
       "kind": "current",
       "sources": [
