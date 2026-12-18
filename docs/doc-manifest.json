@@ -62,11 +62,6 @@
       "sources": []
     },
     {
-      "glob": "docs/features.md",
-      "kind": "current",
-      "sources": ["src/**", "web/src/**", "db/migrations/**"]
-    },
-    {
       "glob": "docs/conventions.md",
       "kind": "current",
       "sources": [

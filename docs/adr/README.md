@@ -9,7 +9,7 @@
 
 설계 판단 중 **되돌리기 어렵고, 여러 선택지를 놓고 고민했고, 판단 기준을 남길 가치가 있는 것**만 ADR로 기록한다.
 
-구현 완료 기록은 [docs/project-history.md](../project-history.md)가 담당한다. ADR은 **판단의 맥락(Context)과 트레이드오프(Consequences)** 를 남기는 데 집중한다.
+구현 완료 기록은 PR 본문에 남긴다. ADR은 **판단의 맥락(Context)과 트레이드오프(Consequences)** 를 남기는 데 집중한다.
 
 ### 왜 필요한가
 
@@ -59,7 +59,7 @@
 
 ### ADR이 **아닌** 것
 
-- 단순 기능 추가 (예: 새 API 엔드포인트 추가) → `docs/project-history.md`
+- 단순 기능 추가 (예: 새 API 엔드포인트 추가) → PR 본문
 - 버그 수정 → 커밋 메시지 + 이슈
 - 코드 스타일·네이밍 → `docs/conventions.md`
 - 라이브러리 버전 업 (호환성 이슈 없으면) → PR만

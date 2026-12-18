@@ -146,11 +146,10 @@
 |------|------|----------|
 | `docs/design-notebook/<master>.md` | 마스터 단위 서사 (Phase 별 누적) | /design + /build |
 | `docs/adr/NNNN-*.md` | 되돌리기 어려운 결정 (불변) | /design 대상 판단 · /build 작성 |
-| `docs/features.md` | 현재 기능 카탈로그 | /build |
 | `docs/domains/<domain>.md` | 도메인 상세 (스키마·API·로직) | /design (phase 섹션 골격) + /build (본문 채우기) |
-| `docs/project-history.md` | 프로젝트 변화 연표 (마일스톤급만) | /build |
 
-- 2026-04-07 이전 초기 마일스톤 archive: docs/history/archive-v1-v2.md
+- 프로젝트가 어떻게 바뀌어 왔는지는 머지된 PR 본문과 ADR, 설계 노트에서 찾는다. PR 본문에는 무엇을 왜 바꿨는지 적는다.
+- `docs/project-history.md`는 2026-07-31까지의 마일스톤 기록이고 새 항목을 넣지 않는다. 2026-04-07 이전 기록은 docs/history/archive-v1-v2.md에 있다.
 - 도메인 문서 owner 명시 (2026-05-17~): phase 작업이 도메인 기능에 영향을 주면 `/design`이 도메인 문서 phase 섹션 골격(TODO 마커)을 미리 작성, `/build`가 구현 후 본문 채우기. 누락 방지 의무.
 
 ### 코드 맵과 문서 종류
