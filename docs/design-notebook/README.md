@@ -9,7 +9,6 @@
 | `LOCAL-SESSIONS.md` | 작업 세션 대기열 (커밋하지 않음) |
 | **`docs/design-notebook/`** | **마스터 단위 서사 — 분기점·포기·회고** |
 | `docs/adr/` | 되돌리기 어려운 결정 (불변 판례) |
-| `docs/features.md` | 현재 어떤 기능이 있는지 한눈에 (카탈로그) |
 
 design-notebook은 ADR이 다루지 않는 **결정에 이르기까지의 사고 흐름**을 담는다:
 - 어떤 분기점이 있었고 왜 그쪽을 택했는지

@@ -166,7 +166,7 @@ flowchart LR
   <img src="docs/images/budget-dashboard2.png" alt="예산 대시보드 2" width="45%" />
 </p>
 
-> 도메인별 기능 전체 카탈로그는 [docs/features.md](docs/features.md), 스키마·로직 상세는 [docs/domains/](docs/domains/).
+> 도메인별 기능과 스키마·로직 상세는 [docs/domains/](docs/domains/), 라우트·크론·Slack 명령·DB 표 목록은 [docs/code-map/](docs/code-map/).
 
 ---
 
@@ -254,9 +254,8 @@ yarn dev
 |---|---|
 | [docs/explainers/insight-v2.md](docs/explainers/insight-v2.md) | **프로액티브 인사이트 v2** — 패턴 발견·검증 시스템 전체 (시드·신호·가설·검증 + 통계 스택) |
 | [docs/explainers/insight-v2-saju.md](docs/explainers/insight-v2-saju.md) | 사주 시드가 어떻게 정의되는지 (사주 모르는 사람용 미니 101 포함) |
-| [docs/features.md](docs/features.md) | 현재 기능 카탈로그 — 도메인별로 작동 중인 기능 한눈에 |
 | [docs/domains/](docs/domains/) | 도메인별 스키마·API·로직 상세 (일정·루틴·사주·예산) |
 | [docs/adr/](docs/adr/) | Architecture Decision Records — 되돌리기 어려운 판단의 배경·대안·트레이드오프 |
 | [docs/design-notebook/](docs/design-notebook/) | 마스터 단위 설계 서사 — Phase 별 분기점·포기·회고 |
-| [docs/project-history.md](docs/project-history.md) | 마일스톤 timeline (2026-03-05\~) |
+| [docs/project-history.md](docs/project-history.md) | 2026-07-31까지의 마일스톤 기록 |
 | [docs/conventions.md](docs/conventions.md) | 코드 컨벤션 & 보안 체크리스트 |

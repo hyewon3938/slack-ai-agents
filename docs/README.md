@@ -16,7 +16,6 @@
 | 경로 | 종류 | 내용 |
 | --- | --- | --- |
 | `docs/code-map/` | 현황 | 코드에서 자동으로 만든 파일, 라우트, 크론, Slack, DB 목록 |
-| `docs/features.md` | 현황 | 기능 목록 |
 | `docs/domains/` | 현황 | 도메인별 스키마, API, 로직 |
 | `docs/conventions.md` | 현황 | 코드 컨벤션과 보안 체크리스트 |
 | `docs/ops/` | 현황 | 백업, 모니터링 같은 운영 절차 |
@@ -24,7 +23,7 @@
 | `docs/adr/` | 기록 | 되돌리기 어려운 설계 결정 |
 | `docs/design-notebook/` | 기록 | 큰 기능의 설계 과정 |
 | `docs/optimization/` | 기록 | 성능과 비용을 개선한 과정 |
-| `docs/history/`, `docs/project-history.md` | 기록 | 프로젝트 연혁 |
+| `docs/history/`, `docs/project-history.md` | 기록 | 2026-07-31까지의 프로젝트 연혁 |
 
 ## 코드 맵
 
