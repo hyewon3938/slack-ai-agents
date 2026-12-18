@@ -26,6 +26,8 @@ sudo -v ; curl https://rclone.org/install.sh | sudo bash
 rclone version   # 설치 확인
 ```
 
+R2 설정에 쓰는 Cloudflare provider는 rclone 1.59부터 들어 있고 Ubuntu 22.04의 apt 저장소에는 1.53이 있어서, rclone은 위 공식 스크립트로 설치한다.
+
 ### 1.3 rclone remote 설정
 
 ```bash
@@ -122,6 +124,12 @@ docker compose up -d --force-recreate app
 ```
 
 시작 로그에 `[SQL 권한] 도구 역할 권한 동기화 완료`가 찍혔는지 확인한다. 역할 자체가 사라진 경우의 절차는 [sql-tool-role.md](./sql-tool-role.md)에 있다.
+
+### 다른 서버로 옮기는 복원
+
+서버를 옮길 때는 새 서버에서 db 서비스만 먼저 띄우고(`docker compose up -d db`) 복원을 마친 뒤 app을 띄운다. app은 시작하자마자 빈 DB에 마이그레이션을 돌리고 크론을 열기 때문이다. 복원한 뒤에는 행 수를 옛 서버와 비교하고, 덤프에 들어가지 않는 두 역할의 비밀번호를 옛 서버와 맞춘다. 비밀번호를 맞추는 명령은 [sql-tool-role.md](./sql-tool-role.md) 5장의 「다른 서버로 옮긴 경우」에 있다.
+
+옛 서버와 새 서버의 백업 크론은 같은 시각에 같은 이름으로 R2에 올리므로, 옛 서버의 크론은 전환할 때 끄고 새 서버의 크론은 전환을 마친 뒤 등록한다.
 
 복원 리허설은 별도 테스트 DB 컨테이너에서 수행 권장:
 

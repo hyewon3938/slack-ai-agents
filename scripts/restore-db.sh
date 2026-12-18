@@ -33,7 +33,7 @@ echo "[1/3] 다운로드: $REMOTE_PATH"
 rclone copyto "$REMOTE_PATH" "$TMP_FILE"
 
 echo "[2/3] dump 헤더 검증"
-docker exec -i slack-ai-agents-db pg_restore -l < "$TMP_FILE" | head -5
+docker exec -i slack-ai-agents-db pg_restore -l < "$TMP_FILE" | sed -n '1,5p'
 
 read -r -p "[3/3] '$POSTGRES_DB' DB를 위 dump로 덮어쓸까? (yes/no): " CONFIRM
 if [ "$CONFIRM" != "yes" ]; then
