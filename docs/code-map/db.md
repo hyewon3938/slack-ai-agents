@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-마이그레이션 파일 111개를 파일 이름 순서로 적용해 계산한 결과이고 테이블은 49개, 뷰는 3개다. 운영 DB를 조회한 값은 아니다.
+마이그레이션 파일 112개를 파일 이름 순서로 적용해 계산한 결과이고 테이블은 49개, 뷰는 3개다. 운영 DB를 조회한 값은 아니다.
 쓰는 파일에는 SQL 문자열에서 FROM, JOIN, INTO, UPDATE, TABLE 바로 뒤에 테이블 이름이 나오는 소스 파일을 적었고 테스트 파일은 뺐다.
 
 ## 테이블
@@ -713,7 +713,7 @@
 ### `schedules`
 
 - 만든 마이그레이션: `001_initial_schema.sql`
-- 바꾼 마이그레이션: `003_schedule_important.sql`, `016_multi_user.sql`, `026_subcategories.sql`, `027_schedule_updated_at.sql`
+- 바꾼 마이그레이션: `003_schedule_important.sql`, `016_multi_user.sql`, `026_subcategories.sql`, `027_schedule_updated_at.sql`, `111_schedule_times.sql`
 - 봇에서 쓰는 파일: `src/agents/life/prompt-sections.ts`, `src/cron/weekly-report/aggregate-schedule.ts`, `src/shared/insights/schedule.ts`, `src/shared/life/context-sections.ts`, `src/shared/life/queries-schedule.ts`
 - 웹에서 쓰는 파일: `web/src/features/schedule/lib/queries.ts`
 
@@ -731,6 +731,8 @@
 | `user_id` | `INTEGER` |  |  |  |
 | `subcategory` | `TEXT` |  |  |  |
 | `updated_at` | `TIMESTAMPTZ` |  | `now()` |  |
+| `start_time` | `TIME` |  |  |  |
+| `end_time` | `TIME` |  |  |  |
 
 ### `seed_daily_activations`
 

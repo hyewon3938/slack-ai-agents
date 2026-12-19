@@ -10,6 +10,10 @@ export interface ScheduleRow {
   category_id: number | null;
   memo: string | null;
   important: boolean;
+  /** 시작 시각 HH:MM. 선택 입력. 여러 날 일정이면 시작일의 시각 (#697) */
+  start_time: string | null;
+  /** 끝 시각 HH:MM. start_time이 있을 때만. 여러 날 일정이면 끝 날의 시각 (#697) */
+  end_time: string | null;
   created_at?: string;
 }
 
@@ -54,6 +58,57 @@ export const NEXT_STATUS: Record<string, string> = {
 /** 기간 일정 여부 */
 export function isMultiDaySchedule(s: ScheduleRow): boolean {
   return !!s.end_date && s.end_date !== s.date;
+}
+
+/** HH:MM(24시간) 형식 시각 문자열인지 */
+export function isValidTime(value: unknown): value is string {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+/**
+ * API 입력의 시각 두 칸 검증. 보내지 않은 칸은 통과하고, 보낸 칸은 null 또는 HH:MM이어야 한다.
+ * 끝 시각만 있고 시작 시각을 비운 요청은 거부한다 (DB CHECK와 같은 규칙).
+ */
+export function validateScheduleTimes(body: {
+  start_time?: unknown;
+  end_time?: unknown;
+}): string | null {
+  for (const v of [body.start_time, body.end_time]) {
+    if (v !== undefined && v !== null && !isValidTime(v)) return '시각 형식이 잘못됐어';
+  }
+  if (body.end_time != null && body.start_time === null)
+    return '끝 시각은 시작 시각이 있을 때만 넣을 수 있어';
+  return null;
+}
+
+/**
+ * 카드 제목 앞에 붙일 시각. 하루 일정만 대상이고 여러 날 일정은 날짜 범위에 함께 쓴다.
+ * 끝 시각이 있으면 '14:00-15:30', 없으면 '14:00', 시각이 없으면 null.
+ */
+export function formatScheduleTime(
+  s: Pick<ScheduleRow, 'date' | 'end_date' | 'start_time' | 'end_time'>,
+): string | null {
+  if (!s.start_time) return null;
+  if (!!s.end_date && s.end_date !== s.date) return null;
+  return s.end_time ? `${s.start_time}-${s.end_time}` : s.start_time;
+}
+
+/** 정렬에 쓰는 시작 시각. 여러 날 일정의 시각은 첫날 기준이라 날마다 정렬에는 쓰지 않는다. */
+function sortTime(s: ScheduleRow): string | null {
+  return isMultiDaySchedule(s) ? null : (s.start_time ?? null);
+}
+
+/**
+ * 시각 기준 비교. 시각 있는 일정이 먼저이고 그 안에서는 시작 시각 오름차순.
+ * 둘 다 시각이 없거나 같으면 0이라 다음 기준으로 넘어간다.
+ */
+export function compareByStartTime(a: ScheduleRow, b: ScheduleRow): number {
+  const ta = sortTime(a);
+  const tb = sortTime(b);
+  if (ta && tb) return ta < tb ? -1 : ta > tb ? 1 : 0;
+  if (ta) return -1;
+  if (tb) return 1;
+  return 0;
 }
 
 /** 카테고리 id에서 type/sort_order/최상위/최상위이름 lookup. type은 child가 비어있으면 parent 상속. */
@@ -115,14 +170,18 @@ export function compareSchedulePriority(
   const bActive = b.status === 'in-progress' || b.status === 'todo';
   if (aActive !== bActive) return aActive ? -1 : 1;
 
-  // 4. 같은 그룹 내에서 중요 일정 우선
+  // 4. 시각 있는 일정을 시작 시각 순으로 먼저 (#697)
+  const timeDiff = compareByStartTime(a, b);
+  if (timeDiff !== 0) return timeDiff;
+
+  // 5. 같은 그룹 내에서 중요 일정 우선
   if (a.important !== b.important) return a.important ? -1 : 1;
 
-  // 5. 상태순 (진행중 > 할일, 완료 > 취소)
+  // 6. 상태순 (진행중 > 할일, 완료 > 취소)
   const statusDiff = compareByStatus(a, b);
   if (statusDiff !== 0) return statusDiff;
 
-  // 6. 최상위 카테고리 sort_order
+  // 7. 최상위 카테고리 sort_order
   const orderA = lookupA.sortOrder ?? 9999;
   const orderB = lookupB.sortOrder ?? 9999;
   return orderA - orderB;

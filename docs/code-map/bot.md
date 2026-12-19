@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`src/` 아래 소스 파일 194개, 22070줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
+`src/` 아래 소스 파일 194개, 22072줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 
 ## `src`
@@ -52,7 +52,7 @@
 | `confirm-modify-actions.ts` | 157 | Life Agent modify_db 확인 플로우 버튼 핸들러 (실행·취소). | function: `handleConfirmModifyExecute`, `handleConfirmModifyCancel` |
 | `home.ts` | 118 | Slack App Home 탭 — 오늘의 일정, 루틴, 수면 대시보드. | function: `publishHomeView`, `registerHomeTab` |
 | `index.ts` | 135 |  | function: `createLifeAgent` |
-| `prompt-sections.ts` | 248 |  | function: `buildIntroSection`, `buildUserIdFilterSection`, `buildScheduleQuerySection`, `buildScheduleInsertSection`, `buildScheduleRulesSection`, `buildSleepModifySection`, `buildDataRulesSection`, `buildAnalysisSection`<br>const: `NAG_GUIDE_SECTION`, `CONVERSATION_SECTION`, `DB_SCHEMA_SECTION`, `SCHEDULE_FORMAT_SECTION`, `SLEEP_RECORD_SECTION`, `REMINDER_SECTION`, `CUSTOM_INSTRUCTION_SECTION` |
+| `prompt-sections.ts` | 250 |  | function: `buildIntroSection`, `buildUserIdFilterSection`, `buildScheduleQuerySection`, `buildScheduleInsertSection`, `buildScheduleRulesSection`, `buildSleepModifySection`, `buildDataRulesSection`, `buildAnalysisSection`<br>const: `NAG_GUIDE_SECTION`, `CONVERSATION_SECTION`, `DB_SCHEMA_SECTION`, `SCHEDULE_FORMAT_SECTION`, `SLEEP_RECORD_SECTION`, `REMINDER_SECTION`, `CUSTOM_INSTRUCTION_SECTION` |
 | `prompt.ts` | 102 |  | function: `buildLifeSystemPrompt` |
 
 테스트 파일 5개

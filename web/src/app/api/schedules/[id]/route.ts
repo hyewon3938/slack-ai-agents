@@ -7,7 +7,7 @@ import {
   recordDeleteReason,
   validateCategoryOwnership,
 } from '@/features/schedule/lib/queries';
-import { isValidStatus } from '@/features/schedule/lib/types';
+import { isValidStatus, validateScheduleTimes } from '@/features/schedule/lib/types';
 import { isDeleteReasonCategory, type DeleteReason } from '@/features/schedule/lib/delete-reasons';
 import { parseRouteId, validateFields } from '@/lib/validation';
 
@@ -49,6 +49,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       category_id: number | null;
       memo: string | null;
       important: boolean;
+      start_time: string | null;
+      end_time: string | null;
     }>;
 
     const lengthError = validateFields([
@@ -61,6 +63,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (body.status !== undefined && !isValidStatus(body.status)) {
       return NextResponse.json({ error: '유효하지 않은 상태값이야' }, { status: 400 });
+    }
+
+    const timeError = validateScheduleTimes(body);
+    if (timeError) {
+      return NextResponse.json({ error: timeError }, { status: 400 });
     }
 
     if (body.category_id != null) {
