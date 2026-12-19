@@ -60,13 +60,13 @@ export function SortableCategoryItem({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3"
+      className="flex items-center gap-3 rounded-card border border-border bg-surface p-3"
     >
       {/* 드래그 핸들 */}
       <button
         {...attributes}
         {...listeners}
-        className="cursor-grab rounded p-1 text-gray-400 transition hover:bg-gray-100 active:cursor-grabbing"
+        className="cursor-grab rounded p-1 text-text-subtle transition hover:bg-surface-muted hover:text-text-muted active:cursor-grabbing"
         aria-label="드래그하여 순서 변경"
       >
         <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
@@ -85,20 +85,20 @@ export function SortableCategoryItem({
             type="text"
             value={editName}
             onChange={(e) => onEditNameChange(e.target.value)}
-            className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
+            className="h-9 flex-1 rounded-control border border-border-strong bg-surface text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none px-3 text-sm"
             autoFocus
           />
           <TypeSelector value={editType} onChange={onEditTypeChange} />
           <ColorPicker value={editColor} onChange={onEditColorChange} previewLabel={editName.trim() || '카테고리'} />
           <button
             onClick={() => onSaveEdit(cat.id)}
-            className="rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-600"
+            className="rounded-control bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-45"
           >
             저장
           </button>
           <button
             onClick={onCancelEdit}
-            className="rounded-lg px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-100"
+            className="rounded-control px-3 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
           >
             취소
           </button>
@@ -108,24 +108,24 @@ export function SortableCategoryItem({
           <CategoryBadge name={cat.name} colorKey={cat.color} />
           <TypeBadge type={cat.type} />
           {childCount > 0 && (
-            <span className="text-xs text-gray-400">{childCount}</span>
+            <span className="text-xs text-text-subtle">{childCount}</span>
           )}
           <div className="flex-1" />
           <button
             onClick={onToggleExpand}
-            className="rounded-lg px-2 py-1.5 text-xs text-gray-400 hover:bg-gray-100"
+            className="rounded-control px-2 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
           >
             {isExpanded ? '접기' : '펼치기'}
           </button>
           <button
             onClick={() => onStartEdit(cat)}
-            className="rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:bg-gray-100"
+            className="rounded-control px-3 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
           >
             수정
           </button>
           <button
             onClick={() => onDelete(cat.id)}
-            className="rounded-lg px-3 py-1.5 text-xs text-red-400 hover:bg-red-50"
+            className="rounded-control px-3 py-1.5 text-xs text-danger hover:bg-surface-muted"
           >
             삭제
           </button>

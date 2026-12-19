@@ -35,10 +35,9 @@ export const SECTIONS: readonly Section[] = [
     icon: 'calendar',
     basePath: '/schedules',
     enabled: true,
-    // 백로그와 카테고리 화면은 아직 토큰으로 옮기지 않아 캘린더 페이지만 켠다
-    darkMode: false,
+    darkMode: true,
     pages: [
-      { href: '/schedules/calendar', label: '캘린더', icon: 'calendar', darkMode: true },
+      { href: '/schedules/calendar', label: '캘린더', icon: 'calendar' },
       { href: '/schedules/backlog', label: '백로그', icon: 'backlog' },
       { href: '/schedules/categories', label: '카테고리', icon: 'tag' },
     ],

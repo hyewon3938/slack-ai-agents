@@ -66,23 +66,23 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="cat-color h-8 w-8 rounded-full border-2 border-gray-200 bg-cat-bar transition hover:scale-110"
+        className="cat-color h-8 w-8 rounded-full border-2 border-border bg-cat-bar transition hover:scale-110"
         style={getCategoryVars(value)}
         title={value}
       />
       {open && (
-        <div className="absolute top-10 right-0 z-50 w-64 rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+        <div className="absolute top-10 right-0 z-50 w-64 rounded-popover border border-border bg-surface p-3 shadow-elevated">
           {/* 미리보기 */}
           {previewLabel && (
             <div className="mb-3">
-              <div className="mb-1.5 text-[10px] font-medium text-gray-400">미리보기</div>
+              <div className="mb-1.5 text-[10px] font-medium text-text-subtle">미리보기</div>
               <TagPreview label={previewLabel} colorKey={value} />
             </div>
           )}
 
           {/* 프리셋 색상 */}
           <div className="mb-3">
-            <div className="mb-1.5 text-[10px] font-medium text-gray-400">프리셋</div>
+            <div className="mb-1.5 text-[10px] font-medium text-text-subtle">프리셋</div>
             <div className="flex flex-wrap gap-1.5">
               {PRESET_LIST.map(([name]) => (
                 <button
@@ -93,7 +93,7 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
                     setOpen(false);
                   }}
                   className={`cat-color h-7 w-7 rounded-full border-2 bg-cat-bar transition hover:scale-110 ${
-                    value === name ? 'ring-2 ring-blue-400 ring-offset-1' : 'border-transparent'
+                    value === name ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : 'border-transparent'
                   }`}
                   style={getCategoryVars(name)}
                   title={name}
@@ -102,8 +102,8 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-3">
-            <div className="mb-1.5 text-[10px] font-medium text-gray-400">커스텀</div>
+          <div className="border-t border-border pt-3">
+            <div className="mb-1.5 text-[10px] font-medium text-text-subtle">커스텀</div>
             <HslGradient
               hex={hex}
               previewLabel={previewLabel}
@@ -229,21 +229,21 @@ function HslGradient({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div
-            className="h-6 w-6 rounded-full border border-gray-200"
+            className="h-6 w-6 rounded-full border border-border"
             style={{ backgroundColor: preview }}
           />
-          <span className="font-mono text-xs text-gray-500">{preview}</span>
+          <span className="font-mono text-xs text-text-muted">{preview}</span>
         </div>
         <button
           type="button"
           onClick={() => onApply(preview)}
-          className="rounded-md bg-blue-500 px-3 py-1 text-xs font-medium text-white hover:bg-blue-600"
+          className="rounded-control bg-accent px-3 py-1 text-xs font-medium text-accent-fg hover:opacity-90"
         >
           적용
         </button>
       </div>
       {previewLabel && (
-        <div className="border-t border-gray-100 pt-2">
+        <div className="border-t border-border pt-2">
           <TagPreview label={previewLabel} colorKey={preview} />
         </div>
       )}
