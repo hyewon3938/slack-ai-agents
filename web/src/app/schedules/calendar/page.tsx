@@ -165,6 +165,7 @@ function CalendarContent() {
   useUndoShortcut(undoLastMove);
 
   const backlog = useBacklogList(view === 'day', refresh);
+  const refreshBacklog = backlog.refresh;
 
   const actions: ScheduleActionHandlers = useMemo(
     () => ({
@@ -172,8 +173,10 @@ function CalendarContent() {
       onToggleImportant: handleToggleImportant,
       onPostpone: handlePostpone,
       onMoveToBacklog: (id: number) => {
-        handleMoveToBacklog(id);
-        if (view === 'day') void backlog.refresh();
+        // 저장이 끝난 뒤 옆 목록을 다시 받아야 옮긴 일정이 들어 있다
+        void handleMoveToBacklog(id).then(() => {
+          if (view === 'day') void refreshBacklog();
+        });
       },
       onDelete: requestDelete,
     }),
@@ -184,8 +187,13 @@ function CalendarContent() {
       handleMoveToBacklog,
       requestDelete,
       view,
-      backlog,
+      refreshBacklog,
     ],
+  );
+
+  // 되돌리기로 다시 날짜를 받은 일정은 목록을 새로 받기 전에도 옆 백로그에서 뺀다
+  const visibleBacklog = backlog.items.filter(
+    (b) => !schedules.some((s) => s.id === b.id && s.date),
   );
 
   const header = getHeaderTitle(view, currentDate, filteredSchedules, categories);
@@ -271,7 +279,7 @@ function CalendarContent() {
                 onScheduleClick={setEditingSchedule}
                 actions={actions}
                 onSelectDay={goToDate}
-                backlog={backlog.items}
+                backlog={visibleBacklog}
                 onAssignBacklog={backlog.assignDate}
               />
             )}
