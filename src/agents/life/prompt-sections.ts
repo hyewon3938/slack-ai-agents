@@ -52,9 +52,7 @@ export const buildUserIdFilterSection = (userId: number): string => `## ⚠️ u
 이 규칙은 notification_settings, reminders를 제외한 모든 테이블에 적용 (categories, sleep_events 포함).`;
 
 /** 일정 조회 SQL 3대 필수 규칙 */
-export const buildScheduleQuerySection = (
-  userId: number,
-): string => `## 일정 조회 SQL — 3대 필수 규칙
+export const buildScheduleQuerySection = (userId: number): string => `## 일정 조회 SQL — 3대 필수 규칙
 
 일정 조회 시 아래 3가지를 반드시 지켜. 하나라도 빠지면 잘못된 결과가 나와.
 

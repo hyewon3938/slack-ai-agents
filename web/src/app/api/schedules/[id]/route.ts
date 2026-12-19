@@ -69,6 +69,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (timeError) {
       return NextResponse.json({ error: timeError }, { status: 400 });
     }
+    // 끝 시각만 남는 수정은 DB CHECK에 걸리므로 요청 단계에서 정리한다.
+    // 시작 시각을 지우면 끝 시각도 지우고, 끝 시각은 시작 시각과 함께 받는다.
+    if (body.start_time === null && body.end_time === undefined) {
+      body.end_time = null;
+    }
+    if (body.end_time != null && body.start_time === undefined) {
+      return NextResponse.json({ error: '끝 시각은 시작 시각과 함께 보내야 해' }, { status: 400 });
+    }
 
     if (body.category_id != null) {
       if (!Number.isInteger(body.category_id) || body.category_id <= 0) {

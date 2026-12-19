@@ -210,6 +210,25 @@ describe('PATCH /api/schedules/[id]', () => {
     });
   });
 
+  it('시작 시각만 지우면 끝 시각도 함께 지운다', async () => {
+    vi.mocked(updateSchedule).mockResolvedValue(SCHEDULE_ROW);
+
+    const res = await PATCH(jsonRequest('PATCH', PATH, { start_time: null }), idParams('42'));
+
+    expect(res.status).toBe(200);
+    expect(updateSchedule).toHaveBeenCalledWith(USER_ID, 42, {
+      start_time: null,
+      end_time: null,
+    });
+  });
+
+  it('끝 시각만 보내면 400이고 수정하지 않는다', async () => {
+    const res = await PATCH(jsonRequest('PATCH', PATH, { end_time: '15:00' }), idParams('42'));
+
+    expect(res.status).toBe(400);
+    expect(updateSchedule).not.toHaveBeenCalled();
+  });
+
   it('수정할 일정이 없으면 404', async () => {
     vi.mocked(updateSchedule).mockResolvedValue(null);
 
