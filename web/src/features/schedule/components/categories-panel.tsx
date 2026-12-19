@@ -223,9 +223,9 @@ export function CategoriesPanel() {
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl p-4">
-        <div className="mb-6 h-20 animate-pulse rounded-lg bg-gray-100" />
+        <div className="mb-6 h-20 animate-pulse rounded-card bg-surface-muted" />
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="mb-2 h-14 animate-pulse rounded-lg bg-gray-100" />
+          <div key={i} className="mb-2 h-14 animate-pulse rounded-card bg-surface-muted" />
         ))}
       </div>
     );
@@ -233,17 +233,17 @@ export function CategoriesPanel() {
 
   return (
     <>
-      <div className="border-b border-gray-200 bg-white px-4 py-3">
+      <div className="border-b border-border bg-surface px-4 py-3">
         <div className="mx-auto max-w-2xl">
-          <h2 className="text-lg font-bold text-gray-800">카테고리 관리</h2>
-          <p className="mt-0.5 text-xs text-gray-400">순서를 변경하면 일정에도 반영돼</p>
+          <h2 className="text-lg font-bold text-text">카테고리 관리</h2>
+          <p className="mt-0.5 text-xs text-text-subtle">순서를 변경하면 일정에도 반영돼</p>
         </div>
       </div>
 
       <div className="mx-auto max-w-2xl p-4">
         {/* 새 카테고리 추가 */}
-        <form onSubmit={handleCreate} className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
-          <h3 className="mb-3 text-sm font-semibold text-gray-700">카테고리 추가</h3>
+        <form onSubmit={handleCreate} className="mb-6 rounded-card border border-border bg-surface p-4">
+          <h3 className="mb-3 text-sm font-semibold text-text">카테고리 추가</h3>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1">
               <input
@@ -251,7 +251,7 @@ export function CategoriesPanel() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="카테고리 이름"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                className="h-9 w-full rounded-control border border-border-strong bg-surface text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none px-3 text-sm"
               />
             </div>
             <TypeSelector value={newType} onChange={setNewType} />
@@ -259,7 +259,7 @@ export function CategoriesPanel() {
             <button
               type="submit"
               disabled={!newName.trim()}
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-50"
+              className="rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition hover:opacity-90 disabled:opacity-45"
             >
               추가
             </button>
@@ -330,7 +330,7 @@ export function CategoriesPanel() {
             </SortableContext>
             <DragOverlay>
               {activeCat && (
-                <div className="rounded-lg border border-blue-300 bg-blue-50 p-3 shadow-lg">
+                <div className="rounded-card border border-border-strong bg-surface p-3 shadow-elevated">
                   <CategoryBadge name={activeCat.name} colorKey={activeCat.color} />
                 </div>
               )}
@@ -347,13 +347,13 @@ export function CategoriesPanel() {
 
             return (
               <div key={cat.id}>
-                <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white p-3">
+                <div className="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
                   {/* 순서 변경 버튼 */}
                   <div className="flex shrink-0 flex-col gap-0.5">
                     <button
                       onClick={() => handleMoveUp(cat.id)}
                       disabled={idx === 0}
-                      className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 disabled:opacity-20"
+                      className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
                       aria-label="위로 이동"
                     >
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -363,7 +363,7 @@ export function CategoriesPanel() {
                     <button
                       onClick={() => handleMoveDown(cat.id)}
                       disabled={idx === parentCategories.length - 1}
-                      className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 disabled:opacity-20"
+                      className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
                       aria-label="아래로 이동"
                     >
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -378,20 +378,20 @@ export function CategoriesPanel() {
                         type="text"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none"
+                        className="h-9 min-w-0 flex-1 rounded-control border border-border-strong bg-surface text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none px-3 text-sm"
                         autoFocus
                       />
                       <TypeSelector value={editType} onChange={setEditType} />
                       <ColorPicker value={editColor} onChange={setEditColor} previewLabel={editName.trim() || '카테고리'} />
                       <button
                         onClick={() => handleUpdate(cat.id)}
-                        className="rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-600"
+                        className="rounded-control bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-45"
                       >
                         저장
                       </button>
                       <button
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-100"
+                        className="rounded-control px-3 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
                       >
                         취소
                       </button>
@@ -401,24 +401,24 @@ export function CategoriesPanel() {
                       <CategoryBadge name={cat.name} colorKey={cat.color} />
                       <TypeBadge type={cat.type} />
                       {children.length > 0 && (
-                        <span className="text-xs text-gray-400">{children.length}</span>
+                        <span className="text-xs text-text-subtle">{children.length}</span>
                       )}
                       <div className="flex-1" />
                       <button
                         onClick={() => setExpandedId(isExpanded ? null : cat.id)}
-                        className="rounded-lg px-2 py-1.5 text-xs text-gray-400 hover:bg-gray-100"
+                        className="rounded-control px-2 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
                       >
                         {isExpanded ? '접기' : '펼치기'}
                       </button>
                       <button
                         onClick={() => startEdit(cat)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:bg-gray-100"
+                        className="rounded-control px-3 py-1.5 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
                       >
                         수정
                       </button>
                       <button
                         onClick={() => handleDelete(cat.id)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-red-400 hover:bg-red-50"
+                        className="rounded-control px-3 py-1.5 text-xs text-danger hover:bg-surface-muted"
                       >
                         삭제
                       </button>

@@ -15,20 +15,20 @@ function LoginContent() {
   const error = searchParams.get('error');
 
   return (
-    <div className="flex h-dvh items-center justify-center px-4">
+    <div data-theme="auto" className="flex min-h-dvh items-center justify-center bg-bg px-4 text-text">
       <div className="w-full max-w-sm text-center">
-        <h1 className="mb-2 text-2xl font-bold text-gray-800">Life Dashboard</h1>
-        <p className="mb-8 text-sm text-gray-500">일정 관리 대시보드</p>
+        <h1 className="mb-2 text-2xl font-bold text-text">Life Dashboard</h1>
+        <p className="mb-8 text-sm text-text-muted">일정 관리 대시보드</p>
 
         {error && (
-          <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p className="mb-4 rounded-card border border-border bg-surface px-4 py-3 text-sm text-danger">
             {ERROR_MESSAGES[error] ?? '알 수 없는 오류가 발생했어요'}
           </p>
         )}
 
         <a
           href="/api/auth/kakao"
-          className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-base font-medium transition hover:brightness-95"
+          className="flex w-full items-center justify-center gap-2 rounded-control px-4 py-3 text-base font-medium transition hover:brightness-95"
           style={{ backgroundColor: '#FEE500', color: '#000000' }}
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">

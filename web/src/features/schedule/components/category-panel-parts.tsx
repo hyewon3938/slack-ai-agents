@@ -21,8 +21,8 @@ export function TypeBadge({ type: rawType }: { type: CategoryType | null }) {
     <span
       className={`rounded-full px-2 py-0.5 text-xs ${
         type === 'event'
-          ? 'bg-purple-100 text-purple-600'
-          : 'bg-gray-100 text-gray-500'
+          ? 'border border-border-strong text-text-muted'
+          : 'border border-transparent bg-surface-muted text-text-muted'
       }`}
     >
       {label}
@@ -38,16 +38,16 @@ export function TypeSelector({
   onChange: (v: CategoryType) => void;
 }) {
   return (
-    <div className="flex gap-1 rounded-lg border border-gray-300 p-0.5">
+    <div className="inline-flex gap-1 rounded-control bg-surface-muted p-0.5">
       {CATEGORY_TYPES.map((t) => (
         <button
           key={t.value}
           type="button"
           onClick={() => onChange(t.value)}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+          className={`rounded-[6px] px-2.5 py-1 text-xs transition ${
             value === t.value
-              ? 'bg-blue-500 text-white'
-              : 'text-gray-500 hover:bg-gray-100'
+              ? 'bg-segment-active font-medium text-text shadow-segment'
+              : 'text-text-muted hover:text-text'
           }`}
         >
           {t.label}

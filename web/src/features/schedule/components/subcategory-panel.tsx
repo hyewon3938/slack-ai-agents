@@ -46,7 +46,7 @@ export function SubcategoryPanel({
   onCreateSub,
 }: SubcategoryPanelProps) {
   return (
-    <div className="mt-1 space-y-1 rounded-lg border border-gray-200 bg-white p-3">
+    <div className="mt-1 space-y-1 rounded-card border border-border bg-surface p-3">
       {/* 하위 카테고리 추가 폼 */}
       <div className="mb-2 flex items-center gap-2">
         <input
@@ -54,13 +54,13 @@ export function SubcategoryPanel({
           value={newSubName}
           onChange={(e) => onNewSubNameChange(e.target.value)}
           placeholder="하위 카테고리 이름"
-          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs focus:border-blue-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-control border border-border-strong bg-surface text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none px-2.5 py-1.5 text-xs"
         />
         <ColorPicker value={newSubColor} onChange={onNewSubColorChange} previewLabel={newSubName.trim() || '하위'} />
         <button
           onClick={() => onCreateSub(parentId)}
           disabled={!newSubName.trim()}
-          className="rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-600 disabled:opacity-50"
+          className="rounded-control bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg transition hover:opacity-90 disabled:opacity-45"
         >
           추가
         </button>
@@ -70,12 +70,12 @@ export function SubcategoryPanel({
       {children.map((sub, idx) => {
         const isEditing = editingId === sub.id;
         return (
-          <div key={sub.id} className="flex items-center gap-2 rounded-lg bg-white p-2">
+          <div key={sub.id} className="flex items-center gap-2 rounded-control bg-surface p-2">
             <div className="flex shrink-0 flex-col gap-0.5">
               <button
                 onClick={() => onMoveUp(sub.id)}
                 disabled={idx === 0}
-                className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 disabled:opacity-20"
+                className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
               >
                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
@@ -84,7 +84,7 @@ export function SubcategoryPanel({
               <button
                 onClick={() => onMoveDown(sub.id)}
                 disabled={idx === children.length - 1}
-                className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 disabled:opacity-20"
+                className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
               >
                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -98,19 +98,19 @@ export function SubcategoryPanel({
                   type="text"
                   value={editName}
                   onChange={(e) => onEditNameChange(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-gray-300 px-2.5 py-1 text-xs focus:border-blue-500 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-control border border-border-strong bg-surface text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none px-2.5 py-1 text-xs"
                   autoFocus
                 />
                 <ColorPicker value={editColor} onChange={onEditColorChange} previewLabel={editName.trim() || '하위'} />
                 <button
                   onClick={() => onSaveEdit(sub.id)}
-                  className="rounded-lg bg-blue-500 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-600"
+                  className="rounded-control bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-45"
                 >
                   저장
                 </button>
                 <button
                   onClick={onCancelEdit}
-                  className="rounded-lg px-2.5 py-1 text-xs text-gray-400 hover:bg-gray-100"
+                  className="rounded-control px-2.5 py-1 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
                 >
                   취소
                 </button>
@@ -121,13 +121,13 @@ export function SubcategoryPanel({
                 <div className="flex-1" />
                 <button
                   onClick={() => onStartEdit(sub)}
-                  className="rounded-lg px-2.5 py-1 text-xs text-gray-500 hover:bg-gray-100"
+                  className="rounded-control px-2.5 py-1 text-xs text-text-muted hover:bg-surface-muted hover:text-text"
                 >
                   수정
                 </button>
                 <button
                   onClick={() => onDelete(sub.id)}
-                  className="rounded-lg px-2.5 py-1 text-xs text-red-400 hover:bg-red-50"
+                  className="rounded-control px-2.5 py-1 text-xs text-danger hover:bg-surface-muted"
                 >
                   삭제
                 </button>
@@ -138,7 +138,7 @@ export function SubcategoryPanel({
       })}
 
       {children.length === 0 && (
-        <p className="py-1 text-center text-xs text-gray-400">하위 카테고리가 없어</p>
+        <p className="py-1 text-center text-xs text-text-subtle">하위 카테고리가 없어</p>
       )}
     </div>
   );

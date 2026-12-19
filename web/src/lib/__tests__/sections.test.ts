@@ -86,10 +86,10 @@ describe('followsSystemTheme', () => {
     expect(followsSystemTheme('/schedules/backlog', partial)).toBe(false);
   });
 
-  it('실제 설정에서는 캘린더만 다크를 따르고 백로그·카테고리는 라이트', () => {
+  it('실제 설정에서는 일정 섹션의 모든 페이지가 다크를 따른다', () => {
     expect(followsSystemTheme('/schedules/calendar')).toBe(true);
-    expect(followsSystemTheme('/schedules/backlog')).toBe(false);
-    expect(followsSystemTheme('/schedules/categories')).toBe(false);
+    expect(followsSystemTheme('/schedules/backlog')).toBe(true);
+    expect(followsSystemTheme('/schedules/categories')).toBe(true);
   });
 
   it('숨긴 생활·지출 섹션은 다크를 켜지 않는다', () => {

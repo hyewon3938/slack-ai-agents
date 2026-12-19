@@ -198,7 +198,7 @@ features/schedule/
 - 폰: 켜진 섹션이 일정 하나라서 하단 탭에 캘린더, 백로그, 카테고리, 설정 4개를 둡니다. 설정을 누르면 바텀시트로 화면 테마 상태와 로그아웃을 보여 줍니다.
 - 앱 셸은 `web/src/components/ui/app-shell.tsx`이고, `web/src/app/schedules/layout.tsx`가 일정 화면 전체를 이 셸로 감쌉니다.
 
-색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 곳에서만 운영체제 설정을 따릅니다. 일정 섹션에서는 토큰으로 옮긴 캘린더 페이지(`/schedules/calendar`)만 페이지 단위 `darkMode`로 켜 두었고, 백로그와 카테고리 관리 화면은 아직 라이트로 고정돼 있습니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md), [ADR-0071](../adr/0071-page-level-dark-mode.md)).
+색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 곳에서만 운영체제 설정을 따릅니다. 일정 섹션은 캘린더, 백로그, 카테고리 관리 화면을 모두 토큰으로 옮겨서 섹션 단위로 켜 두었고, 앱 셸 밖에 있는 로그인 화면은 페이지 요소에 `data-theme="auto"`를 직접 달아 같은 설정을 따릅니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md), [ADR-0071](../adr/0071-page-level-dark-mode.md)).
 
 ## 관련 Slack 에이전트
 

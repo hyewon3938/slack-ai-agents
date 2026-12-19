@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 210개, 22701줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 210개, 22699줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -605,7 +605,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
 | `action-menu.tsx` | 133 |  | function: `ActionMenu`<br>type: `ScheduleActionHandlers` |
-| `backlog-panel.tsx` | 185 |  | function: `BacklogPanel` |
+| `backlog-panel.tsx` | 184 |  | function: `BacklogPanel` |
 | `calendar-header.tsx` | 173 |  | function: `CalendarHeader`<br>type: `CalendarView` |
 | `categories-panel.tsx` | 457 |  | function: `CategoriesPanel` |
 | `category-badge.tsx` | 14 |  | function: `CategoryBadge` |
@@ -699,7 +699,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `kst.ts` | 49 | KST (UTC+9) 날짜 유틸리티. | function: `getTodayISO`, `formatDateShort`, `getDayName`, `addDays`<br>const: `DAY_NAMES` |
 | `parse-error.ts` | 9 |  | function: `parseError` |
 | `saju.ts` | 110 | 사주 일주 계산 (web용 복제본). | function: `getDayPillar`<br>type: `Cheongan`, `Jiji`, `Pillar` |
-| `sections.ts` | 93 | 대시보드 섹션 설정. | function: `isUnderPath`, `getEnabledSections`, `findSection`, `followsSystemTheme`<br>const: `SECTIONS`<br>type: `SectionId`, `NavIconName`, `SectionPage`, `Section` |
+| `sections.ts` | 92 | 대시보드 섹션 설정. | function: `isUnderPath`, `getEnabledSections`, `findSection`, `followsSystemTheme`<br>const: `SECTIONS`<br>type: `SectionId`, `NavIconName`, `SectionPage`, `Section` |
 | `send-json.ts` | 12 |  | function: `sendJson` |
 | `slack.ts` | 83 | Slack Web API 클라이언트 — 웹에서 알림용 메시지 전송 | function: `postSlackMessage`, `notifyNewSignup` |
 | `types.ts` | 91 |  | function: `hexToHsl`, `getCategoryVars`, `colorToHex`, `formatAmount`<br>const: `CATEGORY_TYPES`, `VALID_CATEGORY_TYPES`, `PRESET_COLORS`<br>type: `CategoryType`, `CategoryRow` |
