@@ -122,7 +122,7 @@ export function DayView({
     );
 
   return (
-    <div className="@container flex-1 overflow-auto bg-surface">
+    <div className="@container flex-1 overflow-auto md:bg-surface">
       <div className="grid grid-cols-1 items-start gap-8 px-4 pt-3.5 pb-[120px] md:px-7 md:pt-5 md:pb-8 @min-[820px]:grid-cols-[minmax(0,1fr)_272px]">
         <div className="min-w-0">
           {/* 폰 머리 — 데스크톱은 캘린더 헤더에 제목과 완료 수를 둔다 */}

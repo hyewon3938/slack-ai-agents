@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 210개, 22699줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 210개, 22703줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -620,7 +620,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `month-view.tsx` | 254 |  | function: `MonthView` |
 | `move-toast.tsx` | 63 |  | function: `MoveToast` |
 | `saju-pillar-label.tsx` | 44 |  | function: `SajuPillarLabel` |
-| `schedule-card.tsx` | 232 |  | function: `CalendarIcon`, `ScheduleCard` |
+| `schedule-card.tsx` | 236 |  | function: `CalendarIcon`, `ScheduleCard` |
 | `schedule-form.tsx` | 346 |  | function: `ScheduleForm` |
 | `sortable-category-item.tsx` | 136 |  | function: `SortableCategoryItem` |
 | `status-badge.tsx` | 21 |  | function: `StatusBadge` |

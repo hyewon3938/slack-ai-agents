@@ -171,7 +171,7 @@ export function WeekView({
               key={dateStr}
               ref={today ? todayRef : undefined}
               onClick={() => onSelectDate(dateStr)}
-              className={`border-b border-border px-4 py-3 ${
+              className={`border-b border-border px-4 py-3 last:border-b-0 ${
                 selectedDate === dateStr ? 'bg-selected' : ''
               }`}
             >
