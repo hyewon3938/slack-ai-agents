@@ -5,6 +5,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import {
+  ThemeChoiceIcon,
+  ThemeMenuButton,
+  ThemeSegment,
+  useColorScheme,
+  useThemeChoice,
+  useThemeColorSync,
+} from '@/components/ui/theme-choice';
+import {
   ArrowRightStartOnRectangleIcon,
   CalendarIcon,
   Cog6ToothIcon,
@@ -22,6 +30,7 @@ import {
   type NavIconName,
   type Section,
 } from '@/lib/sections';
+import { themeChoiceNote } from '@/lib/theme';
 
 type IconComponent = React.ComponentType<{ className?: string; size?: number }>;
 
@@ -78,6 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sections = getEnabledSections();
   const current = findSection(pathname);
   const followsSystem = followsSystemTheme(pathname);
+  useThemeColorSync(followsSystem);
 
   const handleLogout = async () => {
     await fetch('/api/auth', { method: 'DELETE' });
@@ -86,7 +96,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-theme={followsSystem ? 'auto' : 'light'} className="flex min-h-dvh bg-bg text-text">
-      <Sidebar sections={sections} current={current} pathname={pathname} onLogout={handleLogout} />
+      <Sidebar
+        sections={sections}
+        current={current}
+        pathname={pathname}
+        followsTheme={followsSystem}
+        onLogout={handleLogout}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         {sections.length > 1 && current?.enabled && (
@@ -107,13 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <BottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}>
         <h4 className="px-5 pt-1 pb-2.5 text-[15px] font-semibold">설정</h4>
-        <div className="flex items-center gap-3 px-5 py-[13px] text-[14.5px] text-text-muted">
-          <SunIcon size={20} />
-          화면 테마
-          <span className="ml-auto text-[12.5px] text-text-subtle">
-            {followsSystem ? '시스템 설정을 따름' : '라이트'}
-          </span>
-        </div>
+        <SheetThemeSetting followsTheme={followsSystem} />
         <button
           onClick={() => {
             setSettingsOpen(false);
@@ -129,6 +139,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ─── 폰 설정 시트의 화면 테마 ─────────────────────────────
+
+function SheetThemeSetting({ followsTheme }: { followsTheme: boolean }) {
+  const choice = useThemeChoice();
+  const scheme = useColorScheme();
+
+  if (!followsTheme) {
+    return (
+      <div className="flex items-center gap-3 px-5 py-[13px] text-[14.5px] text-text-muted">
+        <SunIcon size={20} />
+        화면 테마
+        <span className="ml-auto text-[12.5px] text-text-subtle">이 화면은 라이트 고정</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-5 pt-2 pb-3.5">
+      <div className="mb-2.5 flex items-center gap-3 text-[14.5px] text-text-muted">
+        <ThemeChoiceIcon choice={choice} size={20} />
+        화면 테마
+      </div>
+      <ThemeSegment variant="wide" />
+      <p className="mt-2 text-xs text-text-subtle">{themeChoiceNote(choice, scheme)}</p>
+    </div>
+  );
+}
+
 // ─── 데스크톱 사이드바 ──────────────────────────────────
 
 interface NavProps {
@@ -137,7 +175,13 @@ interface NavProps {
   pathname: string;
 }
 
-function Sidebar({ sections, current, pathname, onLogout }: NavProps & { onLogout: () => void }) {
+function Sidebar({
+  sections,
+  current,
+  pathname,
+  followsTheme,
+  onLogout,
+}: NavProps & { followsTheme: boolean; onLogout: () => void }) {
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const single = sections.length === 1;
 
@@ -216,6 +260,16 @@ function Sidebar({ sections, current, pathname, onLogout }: NavProps & { onLogou
       </nav>
 
       <div className="border-t border-border p-2.5">
+        {/* 다크를 켜지 않은 섹션은 저장값과 상관없이 라이트라서 테마 선택을 숨긴다 */}
+        {followsTheme &&
+          (collapsed ? (
+            <ThemeMenuButton />
+          ) : (
+            <div className="flex h-10 items-center justify-between pr-1 pl-2.5 text-sm text-text-muted">
+              화면 테마
+              <ThemeSegment variant="icon" />
+            </div>
+          ))}
         <button
           onClick={onLogout}
           title="로그아웃"

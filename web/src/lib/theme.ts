@@ -1,0 +1,49 @@
+/**
+ * 화면 테마 선택. 저장 위치와 적용 범위는 docs/adr/0072-in-app-theme-choice.md.
+ *
+ * 고른 값은 브라우저 localStorage에 두고, 지금 보일 테마(light | dark)는
+ * <html data-color-scheme>에 적는다. globals.css의 다크 토큰은 이 속성이 dark이고
+ * 앱 셸이나 로그인 화면이 data-theme="auto"를 단 화면에서만 쓴다.
+ */
+
+export type ThemeChoice = 'system' | 'light' | 'dark';
+export type ColorScheme = 'light' | 'dark';
+
+export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
+export const THEME_STORAGE_KEY = 'color-scheme';
+export const COLOR_SCHEME_ATTR = 'data-color-scheme';
+export const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
+
+export const THEME_LABEL: Record<ThemeChoice, string> = {
+  system: '시스템 설정',
+  light: '라이트',
+  dark: '다크',
+};
+
+/** 주소창 색. globals.css의 라이트·다크 --surface 값과 맞춘다 */
+export const THEME_COLOR: Record<ColorScheme, string> = {
+  light: '#ffffff',
+  dark: '#17171a',
+};
+
+export function parseThemeChoice(stored: string | null): ThemeChoice {
+  return stored === 'light' || stored === 'dark' ? stored : 'system';
+}
+
+export function resolveColorScheme(choice: ThemeChoice, systemDark: boolean): ColorScheme {
+  if (choice === 'system') return systemDark ? 'dark' : 'light';
+  return choice;
+}
+
+/** 폰 설정 시트의 테마 세그먼트 아래 안내 문구 */
+export function themeChoiceNote(choice: ThemeChoice, scheme: ColorScheme): string {
+  if (choice !== 'system') return '이 기기에서만 적용됩니다.';
+  return `운영체제 설정에 맞춰 지금은 ${THEME_LABEL[scheme]}로 보입니다.`;
+}
+
+/**
+ * 루트 레이아웃 <head>에 넣는 인라인 스크립트. 페이지를 그리기 전에 지금 보일 테마를
+ * <html>에 적고, 저장값이 없을 때 운영체제 설정이 바뀌거나 다른 탭에서 값을 바꾸면 다시 적는다.
+ * 판단은 parseThemeChoice, resolveColorScheme과 같아야 한다(테스트가 확인한다).
+ */
+export const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement,m=window.matchMedia(${JSON.stringify(DARK_MEDIA_QUERY)});function a(){var v=window.localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});d.setAttribute(${JSON.stringify(COLOR_SCHEME_ATTR)},v==='light'||v==='dark'?v:m.matches?'dark':'light')}a();m.addEventListener('change',a);window.addEventListener('storage',function(e){if(e.key===null||e.key===${JSON.stringify(THEME_STORAGE_KEY)})a()})}catch(e){}})();`;
