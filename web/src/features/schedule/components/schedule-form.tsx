@@ -55,6 +55,9 @@ export function ScheduleForm({
   const [date, setDate] = useState(schedule?.date ?? defaultDate ?? '');
   const [endDate, setEndDate] = useState(schedule?.end_date ?? '');
   const [showEndDate, setShowEndDate] = useState(!!schedule?.end_date);
+  const [startTime, setStartTime] = useState(schedule?.start_time ?? '');
+  const [endTime, setEndTime] = useState(schedule?.end_time ?? '');
+  const [showTime, setShowTime] = useState(!!schedule?.start_time);
   const [status, setStatus] = useState(schedule?.status ?? 'todo');
   const [categoryId, setCategoryId] = useState<number | null>(schedule?.category_id ?? null);
   // child가 선택돼 있으면 그 parent를 펼침. parent만 선택 또는 null이면 펼침 없음.
@@ -75,18 +78,29 @@ export function ScheduleForm({
 
   const isDirty = useCallback(() => {
     if (!schedule) {
-      return !!(title || date || endDate || memo || categoryId != null || important);
+      return !!(
+        title ||
+        date ||
+        endDate ||
+        startTime ||
+        endTime ||
+        memo ||
+        categoryId != null ||
+        important
+      );
     }
     return (
       title !== (schedule.title ?? '') ||
       date !== (schedule.date ?? '') ||
       endDate !== (schedule.end_date ?? '') ||
+      startTime !== (schedule.start_time ?? '') ||
+      endTime !== (schedule.end_time ?? '') ||
       status !== schedule.status ||
       categoryId !== (schedule.category_id ?? null) ||
       memo !== (schedule.memo ?? '') ||
       important !== (schedule.important ?? false)
     );
-  }, [title, date, endDate, status, categoryId, memo, important, schedule]);
+  }, [title, date, endDate, startTime, endTime, status, categoryId, memo, important, schedule]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty());
@@ -107,12 +121,25 @@ export function ScheduleForm({
       return;
     }
 
+    const hasEndDate = showEndDate && !!endDate && endDate !== date;
+    if (showTime && endTime && !startTime) {
+      alert('끝 시각은 시작 시각을 넣어야 저장할 수 있어');
+      return;
+    }
+    // 하루 일정만 순서를 확인한다. 여러 날 일정의 끝 시각은 끝 날 기준이라 시작 시각보다 앞설 수 있다
+    if (showTime && !hasEndDate && startTime && endTime && endTime < startTime) {
+      alert('끝 시각은 시작 시각 이후여야 해');
+      return;
+    }
+
     setSaving(true);
     try {
       await onSubmit({
         title: title.trim(),
         date: date || null,
         end_date: showEndDate && endDate ? endDate : null,
+        start_time: showTime && startTime ? startTime : null,
+        end_time: showTime && startTime && endTime ? endTime : null,
         status,
         category_id: categoryId,
         memo: memo || null,
@@ -152,16 +179,24 @@ export function ScheduleForm({
         />
       </div>
 
-      {/* 종료일 토글 */}
-      {!showEndDate ? (
-        <button
-          type="button"
-          onClick={() => setShowEndDate(true)}
-          className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
-        >
-          + 종료일 추가
-        </button>
-      ) : (
+      {/* 종료일·시각 추가 링크 — 열지 않은 것만 나란히 둔다 */}
+      {(!showEndDate || !showTime) && (
+        <div className="flex gap-4">
+          {!showEndDate && (
+            <button type="button" onClick={() => setShowEndDate(true)} className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline">
+              + 종료일 추가
+            </button>
+          )}
+          {!showTime && (
+            <button type="button" onClick={() => setShowTime(true)} className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline">
+              + 시각 추가
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 종료일 */}
+      {showEndDate && (
         <div>
           <div className="mb-1 flex items-center justify-between">
             <label className="text-xs text-text-muted">종료일</label>
@@ -182,6 +217,52 @@ export function ScheduleForm({
             onChange={(e) => setEndDate(e.target.value)}
             className="block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text focus:border-text focus:outline-none"
           />
+        </div>
+      )}
+
+      {/* 시각 — 끝 시각은 선택 */}
+      {showTime && (
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <label className="text-xs text-text-muted">시각</label>
+            <button
+              type="button"
+              onClick={() => {
+                setShowTime(false);
+                setStartTime('');
+                setEndTime('');
+              }}
+              className="text-xs text-text-subtle hover:text-danger"
+            >
+              시각 제거
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="time"
+              aria-label="시작 시각"
+              value={startTime}
+              onChange={(e) => {
+                setStartTime(e.target.value);
+                if (!e.target.value) setEndTime('');
+              }}
+              className="block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text focus:border-text focus:outline-none"
+            />
+            <input
+              type="time"
+              aria-label="끝 시각 (선택)"
+              title="끝 시각 (선택)"
+              value={endTime}
+              disabled={!startTime}
+              onChange={(e) => setEndTime(e.target.value)}
+              className="block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text focus:border-text focus:outline-none disabled:opacity-50"
+            />
+          </div>
+          {showEndDate && endDate && endDate !== date && (
+            <p className="mt-1 text-[11.5px] text-text-subtle">
+              시작 시각은 첫날, 끝 시각은 마지막 날 기준이야
+            </p>
+          )}
         </div>
       )}
 
