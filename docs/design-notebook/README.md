@@ -25,6 +25,7 @@ docs/design-notebook/
 ├── fortune-rework.md               # 마스터 #421 — 사주 풀이 시스템 책임 분리 + 주간 분석 재설계
 ├── schedule-centric-redesign.md     # 마스터 #675 — 일정 중심 웹 대시보드, 메뉴 축소와 디자인 개편
 ├── arm-host-migration.md            # 마스터 #681 — 운영 서버의 arm64 A1 인스턴스 이전
+├── lifestyle-fit-redesign.md        # 마스터 #696 — 생활 방식 맞춤 일정 관리, 시각·반복 일정·밀린 일 패널
 └── <master-slug>.md                # 다른 마스터 (있을 때마다)
 ```
 
@@ -52,3 +53,4 @@ docs/design-notebook/
 - [signal-seed-precision.md](./signal-seed-precision.md) — 신호·시드 측정 정밀화 (마스터 #508)
 - [sql-tool-db-role.md](./sql-tool-db-role.md) — SQL 도구 전용 DB 역할과 연결 분리 (마스터 #663)
 - [arm-host-migration.md](./arm-host-migration.md) — 운영 서버의 arm64 A1 인스턴스 이전 (마스터 #681)
+- [lifestyle-fit-redesign.md](./lifestyle-fit-redesign.md) — 생활 방식 맞춤 일정 관리, 시각·반복 일정·밀린 일 패널 (마스터 #696)

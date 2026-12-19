@@ -200,6 +200,26 @@ features/schedule/
 
 색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 곳에서만 운영체제 설정을 따릅니다. 일정 섹션은 캘린더, 백로그, 카테고리 관리 화면을 모두 토큰으로 옮겨서 섹션 단위로 켜 두었고, 앱 셸 밖에 있는 로그인 화면은 페이지 요소에 `data-theme="auto"`를 직접 달아 같은 설정을 따릅니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md), [ADR-0071](../adr/0071-page-level-dark-mode.md)).
 
+## 생활 방식 맞춤 재설계 (#696)
+
+설계는 [lifestyle-fit-redesign.md](../design-notebook/lifestyle-fit-redesign.md)에 있다.
+
+### 시작·끝 시각
+
+> TODO(`/build`): 구현 후 본문 채우기
+
+### 반복 일정
+
+> TODO(`/build`): 구현 후 본문 채우기
+
+### 밀린 일 패널
+
+> TODO(`/build`): 구현 후 본문 채우기
+
+### 라이트·다크 전환
+
+> TODO(`/build`): 구현 후 본문 채우기
+
 ## 관련 Slack 에이전트
 
 - **채널**: #life
