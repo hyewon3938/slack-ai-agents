@@ -1,6 +1,6 @@
 # 0071. 페이지 단위로 켜는 다크 모드
 
-- Status: Accepted
+- Status: Accepted (운영체제 설정만 따르는 부분은 [ADR-0072](0072-in-app-theme-choice.md)로 대체, 2026-12-19)
 - Date: 2026-12-19
 - Related: #677, [ADR-0069](0069-design-tokens-and-section-dark-mode.md), [ADR-0070](0070-section-config-menu.md)
 - Tags: web, design

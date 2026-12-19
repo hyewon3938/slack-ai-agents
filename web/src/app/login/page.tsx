@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { ThemeSegment, useThemeColorSync } from '@/components/ui/theme-choice';
 
 const ERROR_MESSAGES: Record<string, string> = {
   max_users: '현재 가입 인원이 가득 찼어요',
@@ -13,9 +14,16 @@ const ERROR_MESSAGES: Record<string, string> = {
 function LoginContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
+  useThemeColorSync(true);
 
   return (
-    <div data-theme="auto" className="flex min-h-dvh items-center justify-center bg-bg px-4 text-text">
+    <div
+      data-theme="auto"
+      className="relative flex min-h-dvh items-center justify-center bg-bg px-4 text-text"
+    >
+      <div className="absolute top-3 right-3">
+        <ThemeSegment variant="icon" />
+      </div>
       <div className="w-full max-w-sm text-center">
         <h1 className="mb-2 text-2xl font-bold text-text">Life Dashboard</h1>
         <p className="mb-8 text-sm text-text-muted">일정 관리 대시보드</p>

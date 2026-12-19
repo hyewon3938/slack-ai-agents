@@ -197,10 +197,19 @@ features/schedule/
 웹 대시보드의 메뉴는 `web/src/lib/sections.ts`의 섹션 목록에서 만들고, 지금은 일정 섹션만 켜 두었습니다. 생활과 지출 섹션은 메뉴에서만 빠지고, `/life`·`/budget` 아래 주소를 직접 열면 화면이 그대로 열립니다([ADR-0070](../adr/0070-section-config-menu.md)).
 
 - 데스크톱: 왼쪽 사이드바에 일정 섹션의 캘린더, 백로그, 카테고리를 나열하고 아래에 로그아웃을 둡니다. 사이드바는 접을 수 있고, 접힘 상태는 브라우저 localStorage `sidebar-collapsed`에 저장하며 저장된 값이 없으면 펼친 상태로 시작합니다.
-- 폰: 켜진 섹션이 일정 하나라서 하단 탭에 캘린더, 백로그, 카테고리, 설정 4개를 둡니다. 설정을 누르면 바텀시트로 화면 테마 상태와 로그아웃을 보여 줍니다.
+- 폰: 켜진 섹션이 일정 하나라서 하단 탭에 캘린더, 백로그, 카테고리, 설정 4개를 둡니다. 설정을 누르면 바텀시트로 화면 테마 선택과 로그아웃을 보여 줍니다.
 - 앱 셸은 `web/src/components/ui/app-shell.tsx`이고, `web/src/app/schedules/layout.tsx`가 일정 화면 전체를 이 셸로 감쌉니다.
 
 색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 곳에서만 운영체제 설정을 따릅니다. 일정 섹션은 캘린더, 백로그, 카테고리 관리 화면을 모두 토큰으로 옮겨서 섹션 단위로 켜 두었고, 앱 셸 밖에 있는 로그인 화면은 페이지 요소에 `data-theme="auto"`를 직접 달아 같은 설정을 따릅니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md), [ADR-0071](../adr/0071-page-level-dark-mode.md)).
+
+### 화면 테마 선택 (#701)
+
+다크를 켠 화면과 로그인 화면에서는 시스템 설정, 라이트, 다크 가운데 하나를 고를 수 있습니다([ADR-0072](../adr/0072-in-app-theme-choice.md)). 데스크톱은 사이드바 아래쪽 로그아웃 위, 폰은 설정 바텀시트, 로그인 화면은 오른쪽 위에 고르는 세그먼트가 있습니다.
+
+- 고른 값은 브라우저 localStorage `color-scheme`에 `light`나 `dark`로 저장하고, 시스템 설정을 고르면 이 키를 지웁니다. 기기와 브라우저마다 따로 기억합니다.
+- 루트 레이아웃 `<head>`의 인라인 스크립트(`web/src/lib/theme.ts`의 `THEME_INIT_SCRIPT`)가 첫 화면 전에 `<html data-color-scheme>`을 적고, 저장값이 없으면 운영체제 설정이 바뀔 때 다시 적습니다. 다른 탭에서 고르면 `storage` 이벤트로 받아 지금 탭도 바꿉니다.
+- 고르는 화면은 `web/src/components/ui/theme-choice.tsx`, 판정 함수는 `web/src/lib/theme.ts`에 있습니다.
+- 생활·지출처럼 다크를 켜지 않은 화면은 저장값과 상관없이 라이트로 보이고, 사이드바의 테마 선택을 숨깁니다.
 
 ## 생활 방식 맞춤 재설계 (#696)
 

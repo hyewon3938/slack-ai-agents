@@ -2,9 +2,10 @@
 
 /*
  * 디자인 토큰. 값 표는 docs/design-system.md에 있다.
- * 라이트 값이 기본이다. 앱 셸이 data-theme="auto"를 달면(다크를 켠 섹션일 때)
- * 문서 전체가 운영체제 다크 설정을 따른다. :root에 거는 이유는 body 배경과
- * body로 portal한 메뉴까지 같은 값을 쓰게 하려는 것이다.
+ * 라이트 값이 기본이다. <html data-color-scheme>은 layout.tsx의 인라인 스크립트가
+ * 사용자가 고른 테마와 운영체제 설정으로 정해 적는다(ADR-0072). 앱 셸이나 로그인 화면이
+ * data-theme="auto"를 달고(다크를 켠 섹션일 때) 그 값이 dark면 문서 전체가 다크 값을 쓴다.
+ * :root에 거는 이유는 body 배경과 body로 portal한 메뉴까지 같은 값을 쓰게 하려는 것이다.
  */
 :root {
   --bg: #fafafa;
@@ -31,30 +32,28 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:has([data-theme='auto']) {
-    --bg: #0e0e10;
-    --surface: #17171a;
-    --surface-muted: #202024;
-    --border: #29292e;
-    --border-strong: #3a3a40;
-    --text: #f4f4f5;
-    --text-muted: #a1a1aa;
-    --text-subtle: #6b6b74;
-    --accent: #f4f4f5;
-    --accent-fg: #17171a;
-    --selected: #24242a;
-    --danger: #f87171;
-    --danger-fg: #17171a;
-    --star: #e3b341;
-    --saturday: #7f9fd0;
-    --overlay: rgba(0, 0, 0, 0.6);
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
-    --segment-active: var(--border-strong);
-    --segment-shadow: none;
-    color-scheme: dark;
-  }
+:root[data-color-scheme='dark']:has([data-theme='auto']) {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-muted: #202024;
+  --border: #29292e;
+  --border-strong: #3a3a40;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --text-subtle: #6b6b74;
+  --accent: #f4f4f5;
+  --accent-fg: #17171a;
+  --selected: #24242a;
+  --danger: #f87171;
+  --danger-fg: #17171a;
+  --star: #e3b341;
+  --saturday: #7f9fd0;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --segment-active: var(--border-strong);
+  --segment-shadow: none;
+  color-scheme: dark;
 }
 
 /*
@@ -67,12 +66,10 @@
   --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 30%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:has([data-theme='auto']) .cat-color {
-    --cat-bg: hsl(var(--cat-h) calc(var(--cat-s) * 0.55) 20%);
-    --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 52%);
-    --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.8) 82%);
-  }
+:root[data-color-scheme='dark']:has([data-theme='auto']) .cat-color {
+  --cat-bg: hsl(var(--cat-h) calc(var(--cat-s) * 0.55) 20%);
+  --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 52%);
+  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.8) 82%);
 }
 
 /*
