@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Life',
     start_url: '/schedules',
     display: 'standalone',
-    background_color: '#f9fafb',
-    theme_color: '#3b82f6',
+    background_color: '#fafafa',
+    theme_color: '#ffffff',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

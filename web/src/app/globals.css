@@ -1,5 +1,95 @@
 @import 'tailwindcss';
 
+/*
+ * 디자인 토큰. 값 표는 docs/design-system.md에 있다.
+ * 라이트 값이 기본이다. 앱 셸이 data-theme="auto"를 달면(다크를 켠 섹션일 때)
+ * 문서 전체가 운영체제 다크 설정을 따른다. :root에 거는 이유는 body 배경과
+ * body로 portal한 메뉴까지 같은 값을 쓰게 하려는 것이다.
+ */
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --text: #18181b;
+  --text-muted: #52525b;
+  --text-subtle: #a1a1aa;
+  --accent: #18181b;
+  --accent-fg: #ffffff;
+  --selected: #f0f0f1;
+  --danger: #dc2626;
+  --star: #d39e00;
+  --saturday: #6b8fc7;
+  --overlay: rgba(0, 0, 0, 0.36);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.07);
+  /* 세그먼트에서 고른 버튼. 라이트는 흰 바탕과 그림자, 다크는 그림자 대신 밝은 바탕 */
+  --segment-active: var(--surface);
+  --segment-shadow: var(--shadow-sm);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has([data-theme='auto']) {
+    --bg: #0e0e10;
+    --surface: #17171a;
+    --surface-muted: #202024;
+    --border: #29292e;
+    --border-strong: #3a3a40;
+    --text: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --text-subtle: #6b6b74;
+    --accent: #f4f4f5;
+    --accent-fg: #17171a;
+    --selected: #24242a;
+    --danger: #f87171;
+    --star: #e3b341;
+    --saturday: #7f9fd0;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --segment-active: var(--border-strong);
+    --segment-shadow: none;
+    color-scheme: dark;
+  }
+}
+
+/*
+ * inline으로 두어야 유틸리티가 var(--bg)를 그대로 참조해서,
+ * 영역마다 다른 토큰 값을 따라간다.
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-selected: var(--selected);
+  --color-danger: var(--danger);
+  --color-star: var(--star);
+  --color-saturday: var(--saturday);
+  --color-overlay: var(--overlay);
+  --shadow-elevated: var(--shadow);
+  --shadow-subtle: var(--shadow-sm);
+  --color-segment-active: var(--segment-active);
+  --shadow-segment: var(--segment-shadow);
+}
+
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-popover: 12px;
+  --radius-modal: 14px;
+  --radius-sheet: 18px;
+}
+
 /* Safari date input — 네이티브 피커가 컨테이너 밖으로 넓어지는 문제 수정 */
 input[type='date'] {
   -webkit-appearance: none;
