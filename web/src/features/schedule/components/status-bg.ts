@@ -1,6 +1,7 @@
+/** 카드 배경. 진행 중은 한 단계 진하게, 끝난 일정은 바탕색으로 낮춘다 */
 export const STATUS_BG: Record<string, string> = {
-  todo: 'bg-white',
-  'in-progress': 'bg-blue-50',
-  done: 'bg-green-50',
-  cancelled: 'bg-gray-50',
+  todo: 'bg-surface',
+  'in-progress': 'bg-surface-muted',
+  done: 'bg-bg',
+  cancelled: 'bg-bg',
 };

@@ -177,6 +177,7 @@ docs/adr/NNNN-<kebab-case-제목>.md
 | [0068](0068-arm64-a1-host-migration.md) | 운영 서버의 arm64 A1 인스턴스 2대 이전과 전환 기간 멀티 아키텍처 이미지 — 메모리 여유를 늘리려고 x86 1GB 인스턴스 2대를 A1 2대로 옮기고, 전환 동안 amd64·arm64 이미지를 플랫폼별 러너에서 빌드해 한 태그로 묶음. DB는 덤프·복원으로 옮기고 옛 인스턴스는 2주 보관 | Accepted | 2026-12-17 | infra, deploy, reliability |
 | [0069](0069-design-tokens-and-section-dark-mode.md) | 웹 디자인 토큰과 섹션 단위 다크 모드 — 색·그림자·모서리를 CSS 변수 토큰으로만 쓰고 라이트·다크를 토큰 값만 바꿔 만듦. 다크는 토큰으로 옮긴 섹션에서만 운영체제 설정을 따르고 나머지는 라이트로 고정 | Accepted | 2026-12-19 | web, design |
 | [0070](0070-section-config-menu.md) | 섹션 설정 파일로 만드는 대시보드 메뉴 — 사이드바와 폰 하단 탭을 섹션 목록 한 파일에서 만들고, 끈 섹션은 메뉴에서만 빼고 URL로는 그대로 열림. 섹션이 하나면 하단 탭에 하위 페이지를 펼침 | Accepted | 2026-12-19 | web, design |
+| [0071](0071-page-level-dark-mode.md) | 페이지 단위로 켜는 다크 모드 — 섹션 설정의 페이지 항목에도 `darkMode`를 두어, 섹션 일부 화면만 토큰으로 옮겼을 때 그 페이지와 아래 경로에서만 운영체제 다크 설정을 따름. 캘린더 페이지에 먼저 켜고 섹션 전체는 D3 뒤에 켬 | Accepted | 2026-12-19 | web, design |
 
 > **주**: ADR 0001\~0004는 2026-04-22 이후 소급 기록된 백필이다. 원본 판단 근거는 [docs/project-history.md](../project-history.md)와 관련 PR에 남아있으며, 각 ADR의 Date는 실제 판단이 내려진 시점을 사용했다.
 

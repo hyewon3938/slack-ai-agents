@@ -58,10 +58,9 @@ describe('getCalendarRange — week', () => {
 });
 
 describe('getCalendarRange — day', () => {
-  it('일 보기는 from과 to가 같은 날', () => {
-    expect(getCalendarRange('day', new Date(2026, 11, 31))).toEqual({
-      from: '2026-12-31',
-      to: '2026-12-31',
-    });
+  it('일 보기는 미니 달력을 위해 그 달 그리드 전체를 받는다', () => {
+    expect(getCalendarRange('day', new Date(2026, 11, 31))).toEqual(
+      getCalendarRange('month', new Date(2026, 11, 31)),
+    );
   });
 });

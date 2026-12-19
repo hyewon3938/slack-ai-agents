@@ -2,7 +2,7 @@ import { getDayPillar } from '@/lib/saju';
 
 interface SajuPillarLabelProps {
   dateStr: string;
-  /** 오늘이면 파란색 강조 */
+  /** 오늘이면 본문 색과 굵은 한자로 강조 */
   today?: boolean;
   /** 이번 달이 아닌 날(월간 뷰의 이전/다음 달 흐림 처리) */
   dimmed?: boolean;
@@ -26,18 +26,18 @@ export function SajuPillarLabel({
   className = '',
 }: SajuPillarLabelProps) {
   const pillar = getDayPillar(dateStr);
-  const color = today ? 'text-blue-600' : dimmed ? 'text-gray-300' : 'text-gray-500';
+  const color = today ? 'text-text' : 'text-text-muted';
   return (
     <div
-      className={`flex items-baseline gap-x-1 leading-tight ${color} ${
+      className={`flex items-baseline gap-x-1 leading-[1.35] ${color} ${dimmed ? 'opacity-40' : ''} ${
         align === 'center' ? 'justify-center' : 'justify-start'
       } ${
         compact
-          ? 'flex-nowrap overflow-hidden whitespace-nowrap text-[9px] sm:text-[10px]'
+          ? 'flex-nowrap overflow-hidden whitespace-nowrap text-[9.5px] sm:text-[10.5px]'
           : 'flex-wrap text-[11px]'
       } ${className}`}
     >
-      <span className="font-medium">{pillar.hanja}</span>
+      <span className={today ? 'font-bold' : 'font-semibold'}>{pillar.hanja}</span>
       <span>{pillar.hangul}</span>
     </div>
   );

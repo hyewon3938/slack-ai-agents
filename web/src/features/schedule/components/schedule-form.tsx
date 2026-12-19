@@ -4,7 +4,11 @@ import { useState, useCallback, useEffect } from 'react';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import { SCHEDULE_STATUSES, STATUS_LABELS } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
-import { getCategoryStyle } from '@/lib/types';
+import { getCategoryVars } from '@/lib/types';
+
+const CAT_CHIP = 'cat-color rounded-full bg-cat px-3 py-1.5 text-xs font-medium text-cat-fg transition';
+const CAT_CHIP_ON = 'outline-2 outline-offset-2 outline-cat-bar';
+const CAT_CHIP_OFF = 'opacity-60 hover:opacity-100';
 
 interface ScheduleFormProps {
   schedule?: ScheduleRow | null;
@@ -133,18 +137,18 @@ export function ScheduleForm({
           placeholder="일정 제목"
           autoFocus
           required
-          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none"
+          className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-base text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none"
         />
       </div>
 
       {/* 날짜 */}
       <div>
-        <label className="mb-1 block text-xs text-gray-500">날짜</label>
+        <label className="mb-1 block text-xs text-text-muted">날짜</label>
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          className="block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text focus:border-text focus:outline-none"
         />
       </div>
 
@@ -153,21 +157,21 @@ export function ScheduleForm({
         <button
           type="button"
           onClick={() => setShowEndDate(true)}
-          className="text-xs text-blue-500 hover:text-blue-600"
+          className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
         >
           + 종료일 추가
         </button>
       ) : (
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label className="text-xs text-gray-500">종료일</label>
+            <label className="text-xs text-text-muted">종료일</label>
             <button
               type="button"
               onClick={() => {
                 setShowEndDate(false);
                 setEndDate('');
               }}
-              className="text-xs text-gray-400 hover:text-red-400"
+              className="text-xs text-text-subtle hover:text-danger"
             >
               종료일 제거
             </button>
@@ -176,7 +180,7 @@ export function ScheduleForm({
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            className="block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text focus:border-text focus:outline-none"
           />
         </div>
       )}
@@ -184,7 +188,7 @@ export function ScheduleForm({
       {/* 상태 — event 타입 카테고리는 상태 변경 불필요 */}
       {categoryType !== 'event' && (
         <div>
-          <label className="mb-1 block text-xs text-gray-500">상태</label>
+          <label className="mb-1 block text-xs text-text-muted">상태</label>
           <div className="flex gap-1">
             {SCHEDULE_STATUSES.map((s) => (
               <button
@@ -193,8 +197,8 @@ export function ScheduleForm({
                 onClick={() => setStatus(s)}
                 className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
                   status === s
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-accent text-accent-fg'
+                    : 'bg-surface-muted text-text-muted hover:text-text'
                 }`}
               >
                 {STATUS_LABELS[s]}
@@ -206,7 +210,7 @@ export function ScheduleForm({
 
       {/* 카테고리 */}
       <div>
-        <label className="mb-2 block text-xs text-gray-500">카테고리</label>
+        <label className="mb-2 block text-xs text-text-muted">카테고리</label>
         <div className="flex flex-wrap gap-1.5">
           {expandedTopId != null ? (
             <>
@@ -214,18 +218,12 @@ export function ScheduleForm({
               {(() => {
                 const parent = parentCategories.find((c) => c.id === expandedTopId);
                 if (!parent) return null;
-                const style = getCategoryStyle(parent.color);
                 return (
                   <button
                     type="button"
                     onClick={() => setExpandedTopId(null)}
-                    className="rounded-full px-3 py-1.5 text-xs font-medium"
-                    style={{
-                      backgroundColor: style.bg,
-                      color: style.text,
-                      outline: `2px solid ${style.border}`,
-                      outlineOffset: '2px',
-                    }}
+                    className={`${CAT_CHIP} ${CAT_CHIP_ON}`}
+                    style={getCategoryVars(parent.color)}
                   >
                     {parent.name} ▾
                   </button>
@@ -243,15 +241,14 @@ export function ScheduleForm({
                 }}
                 className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                   categoryId == null
-                    ? 'bg-gray-200 ring-2 ring-gray-400 ring-offset-1'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    ? 'bg-surface-muted text-text outline-2 outline-offset-2 outline-text'
+                    : 'bg-surface-muted text-text-subtle opacity-70 hover:opacity-100'
                 }`}
               >
                 없음
               </button>
               {/* 상위 카테고리 버튼들 */}
               {parentCategories.map((c) => {
-                const style = getCategoryStyle(c.color);
                 const selected = topCategoryId === c.id;
                 const children = getChildrenById(c.id);
                 return (
@@ -262,16 +259,8 @@ export function ScheduleForm({
                       setCategoryId(c.id);
                       setExpandedTopId(children.length > 0 ? c.id : null);
                     }}
-                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                      selected ? '' : 'opacity-60 hover:opacity-100'
-                    }`}
-                    style={{
-                      backgroundColor: style.bg,
-                      color: style.text,
-                      ...(selected
-                        ? { outline: `2px solid ${style.border}`, outlineOffset: '2px' }
-                        : {}),
-                    }}
+                    className={`${CAT_CHIP} ${selected ? CAT_CHIP_ON : CAT_CHIP_OFF}`}
+                    style={getCategoryVars(c.color)}
                   >
                     {c.name}
                   </button>
@@ -284,23 +273,14 @@ export function ScheduleForm({
         {expandedTopId != null && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {getChildrenById(expandedTopId).map((sub) => {
-              const style = getCategoryStyle(sub.color);
               const selected = categoryId === sub.id;
               return (
                 <button
                   key={sub.id}
                   type="button"
                   onClick={() => setCategoryId(selected ? expandedTopId : sub.id)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    selected ? '' : 'opacity-60 hover:opacity-100'
-                  }`}
-                  style={{
-                    backgroundColor: style.bg,
-                    color: style.text,
-                    ...(selected
-                      ? { outline: `2px solid ${style.border}`, outlineOffset: '2px' }
-                      : {}),
-                  }}
+                  className={`${CAT_CHIP} ${selected ? CAT_CHIP_ON : CAT_CHIP_OFF}`}
+                  style={getCategoryVars(sub.color)}
                 >
                   {sub.name}
                 </button>
@@ -316,20 +296,20 @@ export function ScheduleForm({
           type="checkbox"
           checked={important}
           onChange={(e) => setImportant(e.target.checked)}
-          className="h-4 w-4 rounded border-gray-300 text-amber-500 focus:ring-amber-200"
+          className="h-4 w-4 rounded accent-[var(--star)]"
         />
-        <span className="text-sm text-gray-700">중요 표시 ★</span>
+        <span className="text-sm text-text">중요 표시 ★</span>
       </label>
 
       {/* 메모 */}
       <div>
-        <label className="mb-1 block text-xs text-gray-500">메모</label>
+        <label className="mb-1 block text-xs text-text-muted">메모</label>
         <textarea
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           placeholder="메모 (선택)"
           rows={5}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none md:min-h-[180px]"
+          className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text placeholder:text-text-subtle focus:border-text focus:outline-none md:min-h-[180px]"
         />
       </div>
 
@@ -340,7 +320,7 @@ export function ScheduleForm({
           <button
             type="button"
             onClick={() => onDelete()}
-            className="rounded-lg px-4 py-2.5 text-sm font-medium text-red-500 transition hover:bg-red-50"
+            className="rounded-control px-4 py-2.5 text-sm font-medium text-danger transition hover:bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]"
           >
             삭제
           </button>
@@ -349,14 +329,14 @@ export function ScheduleForm({
         <button
           type="button"
           onClick={handleClose}
-          className="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+          className="rounded-control px-4 py-2.5 text-sm font-medium text-text-muted transition hover:bg-surface-muted"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={saving || !title.trim()}
-          className="rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-50"
+          className="rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg transition hover:opacity-90 disabled:opacity-50"
         >
           {saving ? '저장중...' : schedule ? '수정' : '추가'}
         </button>

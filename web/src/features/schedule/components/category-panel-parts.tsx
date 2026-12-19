@@ -1,14 +1,13 @@
 'use client';
 
 import type { CategoryType } from '@/lib/types';
-import { getCategoryStyle, CATEGORY_TYPES } from '@/lib/types';
+import { getCategoryVars, CATEGORY_TYPES } from '@/lib/types';
 
 export function CategoryBadge({ name, colorKey }: { name: string; colorKey: string }) {
-  const style = getCategoryStyle(colorKey);
   return (
     <span
-      className="rounded-full px-3 py-1 text-xs font-semibold"
-      style={{ backgroundColor: style.bg, color: style.text }}
+      className="cat-color rounded-full bg-cat px-3 py-1 text-xs font-semibold text-cat-fg"
+      style={getCategoryVars(colorKey)}
     >
       {name}
     </span>

@@ -69,6 +69,29 @@ describe('followsSystemTheme', () => {
     expect(followsSystemTheme('/login', sections)).toBe(false);
   });
 
+  it('섹션이 꺼져 있어도 다크를 켠 페이지와 그 아래 경로는 true', () => {
+    const partial = [
+      section({
+        id: 'schedules',
+        basePath: '/schedules',
+        darkMode: false,
+        pages: [
+          { href: '/schedules/calendar', label: '캘린더', icon: 'calendar', darkMode: true },
+          { href: '/schedules/backlog', label: '백로그', icon: 'backlog' },
+        ],
+      }),
+    ];
+    expect(followsSystemTheme('/schedules/calendar', partial)).toBe(true);
+    expect(followsSystemTheme('/schedules/calendar/x', partial)).toBe(true);
+    expect(followsSystemTheme('/schedules/backlog', partial)).toBe(false);
+  });
+
+  it('실제 설정에서는 캘린더만 다크를 따르고 백로그·카테고리는 라이트', () => {
+    expect(followsSystemTheme('/schedules/calendar')).toBe(true);
+    expect(followsSystemTheme('/schedules/backlog')).toBe(false);
+    expect(followsSystemTheme('/schedules/categories')).toBe(false);
+  });
+
   it('숨긴 생활·지출 섹션은 다크를 켜지 않는다', () => {
     expect(followsSystemTheme('/life/routine')).toBe(false);
     expect(followsSystemTheme('/budget/manage')).toBe(false);

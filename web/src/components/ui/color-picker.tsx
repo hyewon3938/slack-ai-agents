@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { PRESET_COLORS, colorToHex, getCategoryStyle } from '@/lib/types';
+import { PRESET_COLORS, colorToHex, getCategoryVars } from '@/lib/types';
 
 interface ColorPickerProps {
   value: string;
@@ -66,8 +66,8 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="h-8 w-8 rounded-full border-2 border-gray-200 transition hover:scale-110"
-        style={{ backgroundColor: hex }}
+        className="cat-color h-8 w-8 rounded-full border-2 border-gray-200 bg-cat-bar transition hover:scale-110"
+        style={getCategoryVars(value)}
         title={value}
       />
       {open && (
@@ -84,7 +84,7 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
           <div className="mb-3">
             <div className="mb-1.5 text-[10px] font-medium text-gray-400">프리셋</div>
             <div className="flex flex-wrap gap-1.5">
-              {PRESET_LIST.map(([name, presetHex]) => (
+              {PRESET_LIST.map(([name]) => (
                 <button
                   key={name}
                   type="button"
@@ -92,10 +92,10 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
                     onChange(name);
                     setOpen(false);
                   }}
-                  className={`h-7 w-7 rounded-full border-2 transition hover:scale-110 ${
+                  className={`cat-color h-7 w-7 rounded-full border-2 bg-cat-bar transition hover:scale-110 ${
                     value === name ? 'ring-2 ring-blue-400 ring-offset-1' : 'border-transparent'
                   }`}
-                  style={{ backgroundColor: presetHex }}
+                  style={getCategoryVars(name)}
                   title={name}
                 />
               ))}
@@ -120,11 +120,10 @@ export function ColorPicker({ value, onChange, previewLabel }: ColorPickerProps)
 }
 
 function TagPreview({ label, colorKey }: { label: string; colorKey: string }) {
-  const style = getCategoryStyle(colorKey);
   return (
     <span
-      className="inline-block rounded-full px-3 py-1 text-xs font-semibold"
-      style={{ backgroundColor: style.bg, color: style.text }}
+      className="cat-color inline-block rounded-full bg-cat px-3 py-1 text-xs font-semibold text-cat-fg"
+      style={getCategoryVars(colorKey)}
     >
       {label}
     </span>

@@ -1,20 +1,27 @@
 'use client';
 
-import { Suspense, useState, useCallback } from 'react';
-import { format } from 'date-fns';
+import { Suspense, useState, useCallback, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { format, startOfWeek, endOfWeek } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { startOfWeek, endOfWeek } from 'date-fns';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { WEEK_START } from '@/features/schedule/lib/calendar-utils';
-import { getInitialView } from '@/features/schedule/hooks/use-calendar-navigation';
+import {
+  getCalendarRange,
+  getInitialView,
+} from '@/features/schedule/hooks/use-calendar-navigation';
 import { useSchedules } from '@/features/schedule/hooks/use-schedules';
 import { TabsSkeleton, ListSkeleton } from '@/components/ui/skeleton';
 import { CalendarHeader } from '@/features/schedule/components/calendar-header';
 import { MonthView } from '@/features/schedule/components/month-view';
 import { DayDetailPanel } from '@/features/schedule/components/day-detail-panel';
 import { WeekView } from '@/features/schedule/components/week-view';
-import { DayView } from '@/features/schedule/components/day-view';
-import { FilterBar } from '@/components/ui/filter-bar';
+import { DayView, PillarBox, countDayTasks } from '@/features/schedule/components/day-view';
+import { FilterPopover } from '@/features/schedule/components/filter-popover';
+import type { ScheduleActionHandlers } from '@/features/schedule/components/action-menu';
+import { useBacklogList } from '@/features/schedule/hooks/use-backlog-list';
+import type { ScheduleRow } from '@/features/schedule/lib/types';
+import type { CategoryRow } from '@/lib/types';
 import { DndCalendar } from '@/features/schedule/components/dnd-calendar';
 import { MoveToast } from '@/features/schedule/components/move-toast';
 import { useUndoShortcut } from '@/features/schedule/hooks/use-undo-shortcut';
@@ -24,20 +31,53 @@ import { ScheduleForm } from '@/features/schedule/components/schedule-form';
 import { DeleteReasonModal } from '@/features/schedule/components/delete-reason-modal';
 import type { CalendarView } from '@/features/schedule/components/calendar-header';
 
-function getTitle(view: string, currentDate: Date): string {
-  switch (view) {
-    case 'month':
-      return format(currentDate, 'yyyy년 M월', { locale: ko });
-    case 'week': {
-      const ws = startOfWeek(currentDate, { weekStartsOn: WEEK_START });
-      const we = endOfWeek(currentDate, { weekStartsOn: WEEK_START });
-      return `${format(ws, 'M/d')} - ${format(we, 'M/d')}`;
-    }
-    case 'day':
-      return format(currentDate, 'M월 d일 (EEE)', { locale: ko });
-    default:
-      return '';
+interface HeaderTitle {
+  title: ReactNode;
+  mobileTitle: string;
+  range?: ReactNode;
+}
+
+/** 헤더 제목 — 월·주는 연월, 주는 날짜 범위를 덧붙이고, 일은 날짜와 일진, 완료 수 */
+function getHeaderTitle(
+  view: CalendarView,
+  currentDate: Date,
+  schedules: ScheduleRow[],
+  categories: CategoryRow[],
+): HeaderTitle {
+  const monthTitle = format(currentDate, 'yyyy년 M월', { locale: ko });
+  if (view === 'week') {
+    const ws = startOfWeek(currentDate, { weekStartsOn: WEEK_START });
+    const we = endOfWeek(currentDate, { weekStartsOn: WEEK_START });
+    return {
+      title: monthTitle,
+      mobileTitle: monthTitle,
+      range: `${format(ws, 'M/d')} – ${format(we, 'M/d')}`,
+    };
   }
+  if (view === 'day') {
+    const dateStr = format(currentDate, 'yyyy-MM-dd');
+    const { done, total } = countDayTasks(schedules, categories, dateStr);
+    return {
+      title: (
+        <>
+          {format(currentDate, 'M월 d일 EEEE', { locale: ko })}
+          <PillarBox dateStr={dateStr} />
+        </>
+      ),
+      mobileTitle: format(currentDate, 'M월 d일', { locale: ko }),
+      range: total > 0 ? `${done}/${total} 완료` : undefined,
+    };
+  }
+  return { title: monthTitle, mobileTitle: monthTitle };
+}
+
+/** 지금 보는 기간에 걸친 일정 수 — 필터 팝오버의 "N개 중 M개 표시"에 쓴다 */
+function countInView(view: CalendarView, currentDate: Date, list: ScheduleRow[]): number {
+  const { from, to } =
+    view === 'day'
+      ? { from: format(currentDate, 'yyyy-MM-dd'), to: format(currentDate, 'yyyy-MM-dd') }
+      : getCalendarRange(view, currentDate);
+  return list.filter((s) => s.date && s.date <= to && (s.end_date ?? s.date) >= from).length;
 }
 
 export default function CalendarPage() {
@@ -77,10 +117,13 @@ function CalendarContent() {
     selectedSubcategories,
     selectedStatuses,
     loading,
+    schedules,
     filteredSchedules,
     handlePrev,
     handleNext,
     handleToday,
+    goToDate,
+    refresh,
     handleStatusChange,
     handleToggleImportant,
     handleMove,
@@ -121,6 +164,40 @@ function CalendarContent() {
 
   useUndoShortcut(undoLastMove);
 
+  const backlog = useBacklogList(view === 'day', refresh);
+  const refreshBacklog = backlog.refresh;
+
+  const actions: ScheduleActionHandlers = useMemo(
+    () => ({
+      onStatusChange: handleStatusChange,
+      onToggleImportant: handleToggleImportant,
+      onPostpone: handlePostpone,
+      onMoveToBacklog: (id: number) => {
+        // 저장이 끝난 뒤 옆 목록을 다시 받아야 옮긴 일정이 들어 있다
+        void handleMoveToBacklog(id).then(() => {
+          if (view === 'day') void refreshBacklog();
+        });
+      },
+      onDelete: requestDelete,
+    }),
+    [
+      handleStatusChange,
+      handleToggleImportant,
+      handlePostpone,
+      handleMoveToBacklog,
+      requestDelete,
+      view,
+      refreshBacklog,
+    ],
+  );
+
+  // 되돌리기로 다시 날짜를 받은 일정은 목록을 새로 받기 전에도 옆 백로그에서 뺀다
+  const visibleBacklog = backlog.items.filter(
+    (b) => !schedules.some((s) => s.id === b.id && s.date),
+  );
+
+  const header = getHeaderTitle(view, currentDate, filteredSchedules, categories);
+
   if (loading) {
     return (
       <div className="flex flex-1 flex-col">
@@ -139,22 +216,28 @@ function CalendarContent() {
       <CalendarHeader
         view={view}
         onViewChange={handleViewChange}
-        title={getTitle(view, currentDate)}
+        title={header.title}
+        mobileTitle={header.mobileTitle}
+        range={header.range}
         onPrev={handlePrev}
         onNext={handleNext}
         onToday={handleToday}
         onAdd={() => setShowCreateModal(true)}
-      />
-
-      <FilterBar
-        categories={categories}
-        selectedCategories={selectedCategories}
-        selectedSubcategories={selectedSubcategories}
-        selectedStatuses={selectedStatuses}
-        onToggleCategory={toggleCategory}
-        onToggleSubcategory={toggleSubcategory}
-        onToggleStatus={toggleStatus}
-        onClearFilters={clearFilters}
+        renderFilter={(iconOnly) => (
+          <FilterPopover
+            iconOnly={iconOnly}
+            categories={categories}
+            selectedCategories={selectedCategories}
+            selectedSubcategories={selectedSubcategories}
+            selectedStatuses={selectedStatuses}
+            onToggleCategory={toggleCategory}
+            onToggleSubcategory={toggleSubcategory}
+            onToggleStatus={toggleStatus}
+            onClearFilters={clearFilters}
+            totalCount={countInView(view, currentDate, schedules)}
+            shownCount={countInView(view, currentDate, filteredSchedules)}
+          />
+        )}
       />
 
       <DndCalendar schedules={filteredSchedules} onMove={handleMove}>
@@ -185,11 +268,7 @@ function CalendarContent() {
                 selectedDate={selectedDate}
                 onSelectDate={handleSelectDate}
                 onScheduleClick={setEditingSchedule}
-                onStatusChange={handleStatusChange}
-                onToggleImportant={handleToggleImportant}
-                onPostpone={handlePostpone}
-                onMoveToBacklog={handleMoveToBacklog}
-                onDelete={requestDelete}
+                actions={actions}
               />
             )}
             {view === 'day' && (
@@ -198,18 +277,17 @@ function CalendarContent() {
                 schedules={filteredSchedules}
                 categories={categories}
                 onScheduleClick={setEditingSchedule}
-                onStatusChange={handleStatusChange}
-                onToggleImportant={handleToggleImportant}
-                onPostpone={handlePostpone}
-                onMoveToBacklog={handleMoveToBacklog}
-                onDelete={requestDelete}
+                actions={actions}
+                onSelectDay={goToDate}
+                backlog={visibleBacklog}
+                onAssignBacklog={backlog.assignDate}
               />
             )}
           </div>
 
           {/* 데스크탑: 사이드 패널 */}
           {view === 'month' && selectedDate && (
-            <div className="hidden md:block md:sticky md:top-0 md:w-80 md:self-stretch md:max-h-[calc(100vh-160px)] md:overflow-y-auto">
+            <div className="hidden md:sticky md:top-0 md:block md:max-h-[calc(100vh-160px)] md:w-80 md:shrink-0 md:self-stretch md:overflow-y-auto">
               <DayDetailPanel
                 dateStr={selectedDate}
                 schedules={filteredSchedules}
@@ -236,6 +314,7 @@ function CalendarContent() {
             onScheduleClick={setEditingSchedule}
             onStatusChange={handleStatusChange}
             onClose={() => handleSelectDate(selectedDate)}
+            variant="sheet"
           />
         )}
       </BottomSheet>

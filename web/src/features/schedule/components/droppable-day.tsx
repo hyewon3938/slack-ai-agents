@@ -16,7 +16,7 @@ export function DroppableDay({ dateStr, children, className, onClick }: Droppabl
     <div
       ref={setNodeRef}
       onClick={onClick}
-      className={`${className ?? ''} ${isOver ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/50' : ''}`}
+      className={`${className ?? ''} ${isOver ? 'bg-selected outline-[1.5px] outline-offset-[-4px] outline-dashed outline-text-subtle' : ''}`}
     >
       {children}
     </div>

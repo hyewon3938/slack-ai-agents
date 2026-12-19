@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 209개, 22330줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 210개, 22701줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -436,7 +436,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `page.tsx` | 288 |  | function: `default CalendarPage` |
+| `page.tsx` | 367 |  | function: `default CalendarPage` |
 
 ## `web/src/app/schedules/categories`
 
@@ -451,8 +451,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `app-shell.tsx` | 347 |  | function: `AppShell` |
 | `bottom-sheet.tsx` | 52 |  | function: `BottomSheet` |
 | `button.tsx` | 37 |  | const: `Button` |
-| `color-picker.tsx` | 253 |  | function: `ColorPicker` |
-| `filter-bar.tsx` | 133 |  | function: `FilterBar` |
+| `color-picker.tsx` | 252 |  | function: `ColorPicker` |
 | `icons.tsx` | 241 | SVG 아이콘 컴포넌트 모음. | function: `CalendarIcon`, `WalletIcon`, `ArrowRightStartOnRectangleIcon`, `PlusIcon`, `TrashIcon`, `PencilIcon`, `ChevronLeftIcon`, `ChevronRightIcon`, `ChevronDownIcon`, `FunnelIcon`, `XMarkIcon`, `BanknotesIcon`, `ArrowTrendingDownIcon`, `ClockIcon`, `CheckCircleIcon`, `Bars3Icon`, `SunIcon`, `QueueListIcon`, `TagIcon`, `Cog6ToothIcon`, `SidebarIcon` |
 | `input.tsx` | 39 |  | const: `Input`, `Select` |
 | `modal.tsx` | 83 |  | function: `Modal` |
@@ -605,39 +604,41 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `action-menu.tsx` | 131 |  | function: `ActionMenu` |
-| `backlog-panel.tsx` | 186 |  | function: `BacklogPanel` |
-| `calendar-header.tsx` | 96 |  | function: `CalendarHeader`<br>type: `CalendarView` |
+| `action-menu.tsx` | 133 |  | function: `ActionMenu`<br>type: `ScheduleActionHandlers` |
+| `backlog-panel.tsx` | 185 |  | function: `BacklogPanel` |
+| `calendar-header.tsx` | 173 |  | function: `CalendarHeader`<br>type: `CalendarView` |
 | `categories-panel.tsx` | 457 |  | function: `CategoriesPanel` |
-| `category-badge.tsx` | 15 |  | function: `CategoryBadge` |
-| `category-panel-parts.tsx` | 59 |  | function: `CategoryBadge`, `TypeBadge`, `TypeSelector` |
-| `day-detail-panel.tsx` | 69 |  | function: `DayDetailPanel` |
-| `day-view.tsx` | 174 |  | function: `DayView` |
+| `category-badge.tsx` | 14 |  | function: `CategoryBadge` |
+| `category-panel-parts.tsx` | 58 |  | function: `CategoryBadge`, `TypeBadge`, `TypeSelector` |
+| `day-detail-panel.tsx` | 86 |  | function: `DayDetailPanel` |
+| `day-view.tsx` | 391 |  | function: `coversDate`, `countDayTasks`, `PillarBox`, `DayView` |
 | `delete-reason-modal.tsx` | 103 |  | function: `DeleteReasonModal` |
-| `dnd-calendar.tsx` | 142 |  | function: `DndCalendar` |
-| `draggable-card.tsx` | 126 |  | function: `DraggableCard` |
+| `dnd-calendar.tsx` | 139 |  | function: `DndCalendar` |
+| `draggable-card.tsx` | 81 |  | function: `useIsDraggingSchedule`, `ResizeHandle`, `DraggableCard` |
 | `droppable-day.tsx` | 24 |  | function: `DroppableDay` |
-| `month-view.tsx` | 273 |  | function: `MonthView` |
-| `move-toast.tsx` | 56 |  | function: `MoveToast` |
+| `filter-popover.tsx` | 215 |  | function: `FilterPopover`<br>type: `FilterPopoverProps` |
+| `month-view.tsx` | 254 |  | function: `MonthView` |
+| `move-toast.tsx` | 63 |  | function: `MoveToast` |
 | `saju-pillar-label.tsx` | 44 |  | function: `SajuPillarLabel` |
-| `schedule-card.tsx` | 156 |  | function: `ScheduleCard` |
-| `schedule-form.tsx` | 366 |  | function: `ScheduleForm` |
+| `schedule-card.tsx` | 232 |  | function: `CalendarIcon`, `ScheduleCard` |
+| `schedule-form.tsx` | 346 |  | function: `ScheduleForm` |
 | `sortable-category-item.tsx` | 136 |  | function: `SortableCategoryItem` |
-| `status-badge.tsx` | 23 |  | function: `StatusBadge` |
-| `status-bg.ts` | 6 |  | const: `STATUS_BG` |
+| `status-badge.tsx` | 21 |  | function: `StatusBadge` |
+| `status-bg.ts` | 7 |  | const: `STATUS_BG` |
 | `subcategory-panel.tsx` | 145 |  | function: `SubcategoryPanel` |
-| `week-span-bar.tsx` | 198 |  | function: `WeekSpanBar` |
-| `week-view.tsx` | 271 |  | function: `WeekView` |
+| `week-span-bar.tsx` | 56 |  | function: `WeekSpanBar` |
+| `week-view.tsx` | 235 |  | function: `WeekView` |
 
 ## `web/src/features/schedule/hooks`
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
+| `use-backlog-list.ts` | 47 |  | function: `useBacklogList` |
 | `use-backlog.ts` | 149 |  | function: `useBacklog` |
-| `use-calendar-navigation.ts` | 126 | 캘린더 보기 방식과 기준 날짜, 선택한 날짜를 관리하고 조회할 날짜 범위를 계산한다. | function: `getInitialView`, `getCalendarRange`, `useCalendarNavigation` |
+| `use-calendar-navigation.ts` | 129 | 캘린더 보기 방식과 기준 날짜, 선택한 날짜를 관리하고 조회할 날짜 범위를 계산한다. | function: `getInitialView`, `getCalendarRange`, `useCalendarNavigation` |
 | `use-schedule-filters.ts` | 97 | 캘린더의 카테고리·상태 필터 선택을 관리하고 필터를 적용한 일정 목록을 돌려준다. | function: `useScheduleFilters` |
 | `use-schedule-moves.ts` | 129 | 일정 날짜 이동과 되돌리기, 그 결과를 알리는 토스트를 관리한다. | function: `useScheduleMoves`<br>type: `MoveToastState` |
-| `use-schedules.ts` | 195 | 캘린더 화면의 일정 조회·폴링과 생성·수정·삭제를 맡고, 날짜 이동·필터·내비게이션 훅을 묶어 돌려준다. | function: `useSchedules` |
+| `use-schedules.ts` | 198 | 캘린더 화면의 일정 조회·폴링과 생성·수정·삭제를 맡고, 날짜 이동·필터·내비게이션 훅을 묶어 돌려준다. | function: `useSchedules` |
 | `use-undo-shortcut.ts` | 39 |  | function: `isUndoShortcut`, `useUndoShortcut` |
 
 테스트 파일 2개
@@ -646,7 +647,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `calendar-utils.ts` | 108 |  | function: `computeWeekLayout`<br>const: `WEEK_START`<br>type: `WeekSpan`, `WeekLayout` |
+| `calendar-utils.ts` | 121 |  | function: `computeWeekLayout`<br>const: `WEEK_START`<br>type: `WeekSpan`, `WeekLayout`, `WeekLayoutOptions` |
 | `date-move.ts` | 75 |  | function: `isSameRange`, `computeDragResult`, `formatRangeLabel`<br>const: `UNDO_LIMIT`<br>type: `DragType`, `DateRange`, `MoveEntry` |
 | `delete-reasons.ts` | 21 |  | function: `isDeleteReasonCategory`<br>const: `DELETE_REASONS`<br>type: `DeleteReasonCategory`, `DeleteReason` |
 | `queries.ts` | 285 |  | function: `querySchedulesByRange`, `queryBacklogSchedules`, `queryScheduleById`, `createSchedule`, `updateSchedule`, `deleteSchedule`, `recordDeleteReason`, `queryCategories`, `createCategory`, `updateCategory`, `deleteCategory`, `reorderCategories`, `validateCategoryOwnership` |
@@ -698,10 +699,10 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `kst.ts` | 49 | KST (UTC+9) 날짜 유틸리티. | function: `getTodayISO`, `formatDateShort`, `getDayName`, `addDays`<br>const: `DAY_NAMES` |
 | `parse-error.ts` | 9 |  | function: `parseError` |
 | `saju.ts` | 110 | 사주 일주 계산 (web용 복제본). | function: `getDayPillar`<br>type: `Cheongan`, `Jiji`, `Pillar` |
-| `sections.ts` | 87 | 대시보드 섹션 설정. | function: `isUnderPath`, `getEnabledSections`, `findSection`, `followsSystemTheme`<br>const: `SECTIONS`<br>type: `SectionId`, `NavIconName`, `SectionPage`, `Section` |
+| `sections.ts` | 93 | 대시보드 섹션 설정. | function: `isUnderPath`, `getEnabledSections`, `findSection`, `followsSystemTheme`<br>const: `SECTIONS`<br>type: `SectionId`, `NavIconName`, `SectionPage`, `Section` |
 | `send-json.ts` | 12 |  | function: `sendJson` |
 | `slack.ts` | 83 | Slack Web API 클라이언트 — 웹에서 알림용 메시지 전송 | function: `postSlackMessage`, `notifyNewSignup` |
-| `types.ts` | 79 | ─── 카테고리 (공통) ───────────────────────────────── | function: `hexToStyles`, `getCategoryStyle`, `colorToHex`, `formatAmount`<br>const: `CATEGORY_TYPES`, `VALID_CATEGORY_TYPES`, `PRESET_COLORS`<br>type: `CategoryType`, `CategoryRow` |
+| `types.ts` | 91 |  | function: `hexToHsl`, `getCategoryVars`, `colorToHex`, `formatAmount`<br>const: `CATEGORY_TYPES`, `VALID_CATEGORY_TYPES`, `PRESET_COLORS`<br>type: `CategoryType`, `CategoryRow` |
 | `users.ts` | 84 |  | function: `findUserByKakaoId`, `listAllUserIds`, `getUserCount`, `findOrCreateUser`<br>type: `UserRow` |
 | `validation.ts` | 58 |  | function: `validateStringLength`, `parseRouteId`, `isPositiveId`, `isISODate`, `validateFields`<br>const: `MAX_LENGTHS` |
 

@@ -1,23 +1,21 @@
 import type { ScheduleStatus } from '@/features/schedule/lib/types';
+import { STATUS_LABELS } from '@/features/schedule/lib/types';
 
+/** 진행 중 카드는 배경이 surface-muted라서, 할 일·완료 배지는 surface로 바꿔 구분한다 */
 const STATUS_STYLES: Record<ScheduleStatus, string> = {
-  todo: 'bg-slate-100 text-slate-700',
-  'in-progress': 'bg-blue-100 text-blue-700',
-  done: 'bg-green-100 text-green-700',
-  cancelled: 'bg-gray-100 text-gray-400',
+  todo: 'bg-surface-muted text-text-muted group-data-[status=in-progress]/card:bg-surface',
+  'in-progress': 'bg-accent text-accent-fg',
+  done: 'bg-surface-muted text-text-subtle group-data-[status=in-progress]/card:bg-surface',
+  cancelled: 'bg-transparent text-text-subtle shadow-[inset_0_0_0_1px_var(--border)]',
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const style = STATUS_STYLES[status as ScheduleStatus] ?? STATUS_STYLES.todo;
-  const label =
-    status === 'todo' ? '할일' :
-    status === 'in-progress' ? '진행중' :
-    status === 'done' ? '완료' :
-    status === 'cancelled' ? '취소' : status;
-
+  const key = (status in STATUS_STYLES ? status : 'todo') as ScheduleStatus;
   return (
-    <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${style}`}>
-      {label}
+    <span
+      className={`inline-flex h-5 shrink-0 items-center rounded-full px-[7px] text-[11.5px] font-medium whitespace-nowrap ${STATUS_STYLES[key]}`}
+    >
+      {STATUS_LABELS[key] ?? status}
     </span>
   );
 }
