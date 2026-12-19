@@ -175,6 +175,8 @@ docs/adr/NNNN-<kebab-case-제목>.md
 | [0066](0066-sql-tool-token-based-validation.md) | SQL 도구 입력 검증의 토큰 기반 분석 — SQL을 토큰으로 나눠 쿼리 구조를 읽고, 조회·변경 대상 테이블마다 사용자 조건을 블록 단위로 확인. 해석하지 못하는 입력은 거절하고, 프롬프트 예시가 검사를 통과하는지 테스트로 고정 | Accepted | 2026-11-25 | security, data, agent |
 | [0067](0067-sql-tool-db-role.md) | SQL 도구 전용 DB 역할과 권한 동기화 — LLM이 쓴 SQL을 권한을 줄인 전용 역할의 두 번째 연결 풀에서 실행하고, 코드의 권한 목록대로 봇 시작 때 권한을 맞춤. SQL 검사도 같은 목록으로 변경 대상을 판단 | Accepted | 2026-11-25 | security, data, agent, infra |
 | [0068](0068-arm64-a1-host-migration.md) | 운영 서버의 arm64 A1 인스턴스 2대 이전과 전환 기간 멀티 아키텍처 이미지 — 메모리 여유를 늘리려고 x86 1GB 인스턴스 2대를 A1 2대로 옮기고, 전환 동안 amd64·arm64 이미지를 플랫폼별 러너에서 빌드해 한 태그로 묶음. DB는 덤프·복원으로 옮기고 옛 인스턴스는 2주 보관 | Accepted | 2026-12-17 | infra, deploy, reliability |
+| [0069](0069-design-tokens-and-section-dark-mode.md) | 웹 디자인 토큰과 섹션 단위 다크 모드 — 색·그림자·모서리를 CSS 변수 토큰으로만 쓰고 라이트·다크를 토큰 값만 바꿔 만듦. 다크는 토큰으로 옮긴 섹션에서만 운영체제 설정을 따르고 나머지는 라이트로 고정 | Accepted | 2026-12-19 | web, design |
+| [0070](0070-section-config-menu.md) | 섹션 설정 파일로 만드는 대시보드 메뉴 — 사이드바와 폰 하단 탭을 섹션 목록 한 파일에서 만들고, 끈 섹션은 메뉴에서만 빼고 URL로는 그대로 열림. 섹션이 하나면 하단 탭에 하위 페이지를 펼침 | Accepted | 2026-12-19 | web, design |
 
 > **주**: ADR 0001\~0004는 2026-04-22 이후 소급 기록된 백필이다. 원본 판단 근거는 [docs/project-history.md](../project-history.md)와 관련 PR에 남아있으며, 각 ADR의 Date는 실제 판단이 내려진 시점을 사용했다.
 

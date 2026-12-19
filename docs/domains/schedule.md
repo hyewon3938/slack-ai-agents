@@ -183,7 +183,13 @@ features/schedule/
 
 ## 메뉴 구조와 디자인 토큰 (#675)
 
-> TODO(`/build`): 구현 후 본문 채우기
+웹 대시보드의 메뉴는 `web/src/lib/sections.ts`의 섹션 목록에서 만들고, 지금은 일정 섹션만 켜 두었습니다. 생활과 지출 섹션은 메뉴에서만 빠지고, `/life`·`/budget` 아래 주소를 직접 열면 화면이 그대로 열립니다([ADR-0070](../adr/0070-section-config-menu.md)).
+
+- 데스크톱: 왼쪽 사이드바에 일정 섹션의 캘린더, 백로그, 카테고리를 나열하고 아래에 로그아웃을 둡니다. 사이드바는 접을 수 있고, 접힘 상태는 브라우저 localStorage `sidebar-collapsed`에 저장하며 저장된 값이 없으면 펼친 상태로 시작합니다.
+- 폰: 켜진 섹션이 일정 하나라서 하단 탭에 캘린더, 백로그, 카테고리, 설정 4개를 둡니다. 설정을 누르면 바텀시트로 화면 테마 상태와 로그아웃을 보여 줍니다.
+- 앱 셸은 `web/src/components/ui/app-shell.tsx`이고, `web/src/app/schedules/layout.tsx`가 일정 화면 전체를 이 셸로 감쌉니다.
+
+색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 섹션에서만 운영체제 설정을 따르는데, 일정 섹션은 캘린더 화면을 토큰으로 옮기는 #677에서 켤 예정이라 지금은 라이트로 고정돼 있습니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md)).
 
 ## 관련 Slack 에이전트
 
