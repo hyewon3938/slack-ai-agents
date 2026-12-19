@@ -222,7 +222,7 @@ export function CategoriesPanel() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl p-4">
+      <div className="mx-auto w-full max-w-3xl p-4">
         <div className="mb-6 h-20 animate-pulse rounded-card bg-surface-muted" />
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="mb-2 h-14 animate-pulse rounded-card bg-surface-muted" />
@@ -234,13 +234,13 @@ export function CategoriesPanel() {
   return (
     <>
       <div className="border-b border-border bg-surface px-4 py-3">
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto w-full max-w-3xl">
           <h2 className="text-lg font-bold text-text">카테고리 관리</h2>
           <p className="mt-0.5 text-xs text-text-subtle">순서를 변경하면 일정에도 반영돼</p>
         </div>
       </div>
 
-      <div className="mx-auto max-w-2xl p-4">
+      <div className="mx-auto w-full max-w-3xl p-4">
         {/* 새 카테고리 추가 */}
         <form onSubmit={handleCreate} className="mb-6 rounded-card border border-border bg-surface p-4">
           <h3 className="mb-3 text-sm font-semibold text-text">카테고리 추가</h3>
