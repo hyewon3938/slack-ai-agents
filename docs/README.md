@@ -18,6 +18,7 @@
 | `docs/code-map/` | 현황 | 코드에서 자동으로 만든 파일, 라우트, 크론, Slack, DB 목록 |
 | `docs/domains/` | 현황 | 도메인별 스키마, API, 로직 |
 | `docs/conventions.md` | 현황 | 코드 컨벤션과 보안 체크리스트 |
+| `docs/design-system.md` | 현황 | 웹 대시보드의 디자인 토큰과 공용 컴포넌트 규칙 |
 | `docs/ops/` | 현황 | 백업, 모니터링 같은 운영 절차 |
 | `docs/explainers/` | 현황 | 인사이트 기능을 처음 읽는 사람에게 설명하는 글 |
 | `docs/adr/` | 기록 | 되돌리기 어려운 설계 결정 |

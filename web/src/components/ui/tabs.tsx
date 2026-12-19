@@ -8,22 +8,27 @@ interface LinkTab {
   label: string;
 }
 
+/** 세그먼트 버튼 하나의 색. 고른 버튼만 바탕과 그림자를 준다(다크는 그림자 대신 밝은 바탕) */
+const SEGMENT_ITEM = (active: boolean) =>
+  active ? 'bg-segment-active text-text shadow-segment' : 'text-text-muted hover:text-text';
+
 /** URL 기반 상단 밑줄 스타일 탭 */
 export function LinkTopTabs({ tabs, maxWidth = 'max-w-5xl' }: { tabs: LinkTab[]; maxWidth?: string }) {
   const pathname = usePathname();
   return (
-    <div className="border-b border-gray-200 bg-white px-4 pt-2">
-      <div className={`mx-auto flex ${maxWidth} gap-1`}>
+    <div className="border-b border-border bg-surface px-4 pt-1">
+      <div className={`mx-auto flex ${maxWidth} gap-5`}>
         {tabs.map((tab) => {
           const isActive = pathname.startsWith(tab.href);
           return (
             <Link
               key={tab.href}
               href={tab.href}
-              className={`rounded-t-lg px-4 py-2 text-xs font-medium transition ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`-mb-px border-b-2 py-2 text-[13.5px] transition ${
                 isActive
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'border-b-2 border-transparent text-gray-400 hover:text-gray-600'
+                  ? 'border-text font-semibold text-text'
+                  : 'border-transparent text-text-subtle hover:text-text-muted'
               }`}
             >
               {tab.label}
@@ -35,20 +40,19 @@ export function LinkTopTabs({ tabs, maxWidth = 'max-w-5xl' }: { tabs: LinkTab[];
   );
 }
 
-/** URL 기반 Pill 형태 서브 탭 */
+/** URL 기반 세그먼트 형태 서브 탭 */
 export function LinkPillTabs({ tabs, className = '' }: { tabs: LinkTab[]; className?: string }) {
   const pathname = usePathname();
   return (
-    <div className={`flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm ${className}`}>
+    <div className={`flex rounded-control bg-surface-muted p-[3px] ${className}`}>
       {tabs.map((tab) => {
         const isActive = pathname.startsWith(tab.href);
         return (
           <Link
             key={tab.href}
             href={tab.href}
-            className={`flex-1 rounded-md py-1.5 text-center text-xs font-medium transition ${
-              isActive ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-700'
-            }`}
+            aria-current={isActive ? 'page' : undefined}
+            className={`flex-1 rounded-[6px] py-1.5 text-center text-xs font-medium transition ${SEGMENT_ITEM(isActive)}`}
           >
             {tab.label}
           </Link>
@@ -70,19 +74,16 @@ interface PillTabsProps<T extends string> {
   className?: string;
 }
 
-/** Pill 형태 서브 탭 */
+/** 세그먼트 형태 서브 탭 */
 export function PillTabs<T extends string>({ tabs, active, onChange, className = '' }: PillTabsProps<T>) {
   return (
-    <div className={`flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm ${className}`}>
+    <div className={`flex rounded-control bg-surface-muted p-[3px] ${className}`}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
           onClick={() => onChange(tab.id)}
-          className={`flex-1 rounded-md py-1.5 text-xs font-medium transition ${
-            active === tab.id
-              ? 'bg-blue-600 text-white'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
+          aria-pressed={active === tab.id}
+          className={`flex-1 rounded-[6px] py-1.5 text-xs font-medium transition ${SEGMENT_ITEM(active === tab.id)}`}
         >
           {tab.label}
         </button>
