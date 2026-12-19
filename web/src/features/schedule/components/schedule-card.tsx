@@ -143,14 +143,16 @@ export function ScheduleCard({
   const memoLong =
     !!schedule.memo && (schedule.memo.split('\n').length > 3 || schedule.memo.length > 120);
   const showChild = cat && (cat.parent_id == null || spanCols == null || spanCols >= 3);
+  // 주간 막대는 높이가 고정이라 제목 한 줄과 태그 줄만 그리고, 메모는 상세 화면에서 본다
+  const isSpan = spanCols != null;
 
   return (
     <div
       onClick={handleCardClick}
       data-status={schedule.status}
       className={`group/card @container/card h-full cursor-pointer rounded-card border p-2.5 @max-[140px]/card:p-2 transition hover:shadow-subtle ${
-        STATUS_BG[schedule.status] ?? 'bg-surface'
-      } ${isOverdue ? 'border-[color-mix(in_srgb,var(--danger)_45%,var(--border))]' : 'border-border'}`}
+        isSpan ? 'overflow-hidden' : ''
+      } ${STATUS_BG[schedule.status] ?? 'bg-surface'} ${isOverdue ? 'border-[color-mix(in_srgb,var(--danger)_45%,var(--border))]' : 'border-border'}`}
     >
       {/* 칸이 좁으면 체크박스와 메뉴를 첫 줄에 두고 제목을 둘째 줄 전체 폭으로 내린다 */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 @max-[140px]/card:gap-y-1">
@@ -171,7 +173,9 @@ export function ScheduleCard({
 
         <div className="min-w-0 @max-[140px]/card:col-span-3 @max-[140px]/card:row-start-2">
           <p
-            className={`text-[13.5px] font-medium leading-[1.4] break-keep [overflow-wrap:anywhere] ${
+            className={`text-[13.5px] font-medium leading-[1.4] ${
+              isSpan ? 'truncate' : 'break-keep [overflow-wrap:anywhere]'
+            } ${
               isDone ? 'text-text-subtle line-through' : 'text-text'
             }`}
           >
@@ -190,7 +194,7 @@ export function ScheduleCard({
             )}
           </div>
 
-          {schedule.memo && (
+          {schedule.memo && !isSpan && (
             <>
               <p
                 className={`mt-1.5 text-xs leading-[1.55] whitespace-pre-wrap ${
