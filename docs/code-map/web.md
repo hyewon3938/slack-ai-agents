@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 209개, 22329줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 209개, 22330줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -448,7 +448,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `app-shell.tsx` | 346 |  | function: `AppShell` |
+| `app-shell.tsx` | 347 |  | function: `AppShell` |
 | `bottom-sheet.tsx` | 52 |  | function: `BottomSheet` |
 | `button.tsx` | 37 |  | const: `Button` |
 | `color-picker.tsx` | 253 |  | function: `ColorPicker` |
