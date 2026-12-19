@@ -6,14 +6,10 @@ import { ko } from 'date-fns/locale';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import { compareSchedulePriority, getScheduleType } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
-import {
-  computeWeekLayout,
-  WEEK_START,
-  type WeekSpan,
-} from '@/features/schedule/lib/calendar-utils';
+import { computeWeekLayout, WEEK_START } from '@/features/schedule/lib/calendar-utils';
 import { DroppableDay } from './droppable-day';
 import { DraggableCard } from './draggable-card';
-import { ActionMenu } from './action-menu';
+import { ActionMenu, type ScheduleActionHandlers } from './action-menu';
 import { SajuPillarLabel } from './saju-pillar-label';
 import { WeekSpanBar } from './week-span-bar';
 
@@ -24,18 +20,15 @@ interface WeekViewProps {
   selectedDate: string | null;
   onSelectDate: (date: string) => void;
   onScheduleClick: (schedule: ScheduleRow) => void;
-  onStatusChange: (id: number, status: string) => void;
-  onToggleImportant: (id: number) => void;
-  onPostpone: (id: number) => void;
-  onMoveToBacklog: (id: number) => void;
-  onDelete: (id: number) => void;
+  actions: ScheduleActionHandlers;
 }
 
-const TASK_LANE_HEIGHT = 76;
-const EVENT_LANE_HEIGHT = 30;
-// 헤더 영역 높이 (요일 + 날짜 동그라미 + 일주 라벨 + 여백).
-// 스패닝 바 top 위치 계산 기준 — 일주가 flex-wrap으로 두 줄이 되어도 가리지 않도록 여유 포함.
-const DATE_ROW_HEIGHT = 100;
+const TASK_LANE = 76;
+const LANE_GAP = 6;
+const EV_H = 26;
+const EV_GAP = 4;
+// 칸 위 padding 10 + 날짜 머리 84 + 머리 아래 여백 10. 막대 top 계산의 기준
+const BAND_TOP = 104;
 
 export function WeekView({
   currentDate,
@@ -44,41 +37,25 @@ export function WeekView({
   selectedDate,
   onSelectDate,
   onScheduleClick,
-  onStatusChange,
-  onToggleImportant,
-  onPostpone,
-  onMoveToBacklog,
-  onDelete,
+  actions,
 }: WeekViewProps) {
   const todayRef = useRef<HTMLDivElement>(null);
   const weekStart = startOfWeek(currentDate, { weekStartsOn: WEEK_START });
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const layout = computeWeekLayout(days, schedules, categories);
 
-  // lane별 높이 계산: lane 내 가장 큰 타입 기준 (spacer용)
-  const laneHeights: number[] = [];
-  for (let lane = 0; lane < layout.laneCount; lane++) {
-    const spansInLane = layout.spans.filter((s) => s.lane === lane);
-    const hasTask = spansInLane.some((s) => getScheduleType(s.schedule, categories) !== 'event');
-    laneHeights.push(hasTask ? TASK_LANE_HEIGHT : EVENT_LANE_HEIGHT);
-  }
-  // lane별 누적 top 위치
-  const laneTops: number[] = [0];
-  for (let i = 0; i < laneHeights.length; i++) {
-    laneTops.push(laneTops[i]! + laneHeights[i]!);
-  }
-
-  // span별 실제 bar 높이 (event=compact, task=lane 높이)
-  const getSpanBarHeight = (span: WeekSpan): number => {
-    const isEvent = getScheduleType(span.schedule, categories) === 'event';
-    return isEvent ? EVENT_LANE_HEIGHT : laneHeights[span.lane]!;
-  };
-  // event 바는 lane 내 중앙 정렬 offset
-  const getSpanTopOffset = (span: WeekSpan): number => {
-    const h = getSpanBarHeight(span);
-    const laneH = laneHeights[span.lane]!;
-    return (laneH - h) / 2;
-  };
+  // 이벤트는 하루짜리도 날짜 아래 이벤트 줄에 막대로, 할 일은 여러 날만 막대로 둔다
+  const isEvent = (s: ScheduleRow) => getScheduleType(s, categories) === 'event';
+  const evLayout = computeWeekLayout(days, schedules.filter(isEvent), categories, {
+    asSpan: () => true,
+  });
+  const taskLayout = computeWeekLayout(
+    days,
+    schedules.filter((s) => !isEvent(s)),
+    categories,
+  );
+  const evLanes = evLayout.laneCount;
+  const bandH = evLanes ? evLanes * (EV_H + EV_GAP) - EV_GAP + 8 : 0;
+  const taskTop = BAND_TOP + (bandH ? bandH + 8 : 0);
 
   // 모바일: 오늘 날짜로 자동 스크롤 (뷰 진입, 오늘 버튼, 주 이동 시)
   useEffect(() => {
@@ -88,77 +65,69 @@ export function WeekView({
     return () => clearTimeout(timer);
   }, [currentDate]);
 
+  const menu = (s: ScheduleRow) => <ActionMenu schedule={s} actions={actions} />;
+
   return (
     <div className="flex flex-col md:flex-1">
-      {/* 데스크탑: 가로 7열 + 스패닝 바 */}
-      <div className="relative hidden bg-white md:grid md:flex-1 md:grid-cols-7">
+      {/* 데스크탑: 가로 7열 + 막대 */}
+      <div className="relative hidden bg-surface md:grid md:flex-1 md:grid-cols-7">
         {days.map((day, colIndex) => {
           const dateStr = format(day, 'yyyy-MM-dd');
-          const daySingles = layout.singleDay.get(dateStr) ?? [];
+          const singles = taskLayout.singleDay.get(dateStr) ?? [];
           const today = isToday(day);
-          const selected = selectedDate === dateStr;
           const dayOfWeek = day.getDay();
-          const dayLaneCount = layout.laneCountPerDay[colIndex] ?? 0;
-          const daySpanHeight = laneTops[dayLaneCount] ?? 0;
+          const lanes = taskLayout.laneCountPerDay[colIndex] ?? 0;
 
           return (
             <DroppableDay
               key={dateStr}
               dateStr={dateStr}
               onClick={() => onSelectDate(dateStr)}
-              className={`min-h-[300px] cursor-pointer border-r border-gray-100 p-2 ${
-                selected ? 'bg-blue-50/50' : 'bg-white hover:bg-gray-50/50'
+              className={`min-h-[300px] min-w-0 cursor-pointer border-r border-border px-2 py-2.5 last:border-r-0 ${
+                selectedDate === dateStr ? 'bg-selected' : ''
               }`}
             >
-              <div className="relative z-20 mb-3 text-center">
+              <div className="mb-2.5 h-[84px] text-center">
                 <div
-                  className={`text-xs ${
+                  className={`text-[11.5px] ${
                     dayOfWeek === 0
-                      ? 'text-red-400'
+                      ? 'text-danger opacity-75'
                       : dayOfWeek === 6
-                        ? 'text-blue-400'
-                        : 'text-gray-500'
+                        ? 'text-saturday'
+                        : 'text-text-subtle'
                   }`}
                 >
                   {format(day, 'EEE', { locale: ko })}
                 </div>
-                <div className="relative my-3 flex items-center justify-center">
-                  {today && (
-                    <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500" />
-                  )}
-                  <span
-                    className={`relative text-sm font-medium ${today ? 'text-white' : 'text-gray-700'}`}
-                  >
-                    {format(day, 'd')}
-                  </span>
+                <div
+                  className={`mx-auto mt-1 mb-0.5 grid h-[30px] w-[30px] place-items-center rounded-full text-sm font-semibold ${
+                    today ? 'bg-accent text-accent-fg' : 'text-text'
+                  }`}
+                >
+                  {format(day, 'd')}
                 </div>
                 <SajuPillarLabel dateStr={dateStr} today={today} />
               </div>
 
-              {/* 스패닝 바 공간 확보 — 열별 실제 레인 수 기준 */}
-              {daySpanHeight > 0 && (
-                <div className="mb-1.5" style={{ height: `${daySpanHeight}px` }} />
+              {bandH > 0 && (
+                <div className="-mx-2 mb-2 border-b border-border" style={{ height: bandH }} />
+              )}
+              {lanes > 0 && (
+                <div
+                  className="mb-1.5"
+                  style={{ height: lanes * (TASK_LANE + LANE_GAP) - LANE_GAP }}
+                />
               )}
 
-              {/* 단일 일정 */}
-              <div className="space-y-1.5">
-                {daySingles.map((s) => (
+              <div className="flex flex-col gap-1.5">
+                {singles.map((s) => (
                   <DraggableCard
                     key={s.id}
                     schedule={s}
                     categories={categories}
-                    onStatusChange={onStatusChange}
+                    onStatusChange={actions.onStatusChange}
                     onClick={onScheduleClick}
-                    action={
-                      <ActionMenu
-                        scheduleId={s.id}
-                        important={s.important}
-                        onToggleImportant={onToggleImportant}
-                        onPostpone={onPostpone}
-                        onMoveToBacklog={onMoveToBacklog}
-                        onDelete={onDelete}
-                      />
-                    }
+                    action={menu(s)}
                   />
                 ))}
               </div>
@@ -166,21 +135,26 @@ export function WeekView({
           );
         })}
 
-        {/* 스패닝 바 */}
-        {layout.spans.map((span) => (
+        {evLayout.spans.map((span) => (
+          <WeekSpanBar
+            key={`ev-${span.schedule.id}`}
+            span={span}
+            categories={categories}
+            top={BAND_TOP + span.lane * (EV_H + EV_GAP)}
+            height={EV_H}
+            actions={actions}
+            onClick={onScheduleClick}
+          />
+        ))}
+        {taskLayout.spans.map((span) => (
           <WeekSpanBar
             key={`span-${span.schedule.id}`}
             span={span}
             categories={categories}
-            dateRowHeight={DATE_ROW_HEIGHT}
-            laneTop={laneTops[span.lane]! + getSpanTopOffset(span)}
-            barHeight={getSpanBarHeight(span)}
-            onStatusChange={onStatusChange}
-            onClick={() => onScheduleClick(span.schedule)}
-            onToggleImportant={onToggleImportant}
-            onPostpone={onPostpone}
-            onMoveToBacklog={onMoveToBacklog}
-            onDelete={onDelete}
+            top={taskTop + span.lane * (TASK_LANE + LANE_GAP)}
+            height={TASK_LANE}
+            actions={actions}
+            onClick={onScheduleClick}
           />
         ))}
       </div>
@@ -191,56 +165,46 @@ export function WeekView({
           const dateStr = format(day, 'yyyy-MM-dd');
           const daySchedules = getMobileSchedules(day, schedules, categories);
           const today = isToday(day);
-          const selected = selectedDate === dateStr;
 
           return (
             <div
               key={dateStr}
               ref={today ? todayRef : undefined}
               onClick={() => onSelectDate(dateStr)}
-              className={`border-b border-gray-100 px-4 py-3 ${selected ? 'bg-blue-50/30' : ''}`}
+              className={`border-b border-border px-4 py-3 ${
+                selectedDate === dateStr ? 'bg-selected' : ''
+              }`}
             >
               <div className="flex items-start gap-3">
-                {/* 날짜 + 건수 */}
-                <div className="flex shrink-0 flex-col items-center">
+                <div className="flex w-14 shrink-0 flex-col items-center">
                   <div
                     className={`flex h-12 w-12 flex-col items-center justify-center rounded-full ${
-                      today ? 'bg-blue-500 text-white' : 'bg-gray-100'
+                      today ? 'bg-accent text-accent-fg' : 'bg-surface-muted text-text'
                     }`}
                   >
-                    <span className="text-[10px] font-medium leading-none">
+                    <span className="text-[10px] leading-none font-medium">
                       {format(day, 'EEE', { locale: ko })}
                     </span>
-                    <span className="text-base font-bold leading-tight">{format(day, 'd')}</span>
+                    <span className="text-base leading-tight font-bold">{format(day, 'd')}</span>
                   </div>
                   <SajuPillarLabel dateStr={dateStr} today={today} className="mt-1.5" />
                   {daySchedules.length > 0 && (
-                    <span className="mt-0.5 text-[10px] text-gray-400">
+                    <span className="mt-0.5 text-[10px] text-text-subtle">
                       {daySchedules.length}건
                     </span>
                   )}
                 </div>
 
-                {/* 일정 카드 */}
                 {daySchedules.length > 0 && (
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     {daySchedules.map((s) => (
                       <DraggableCard
                         key={s.id}
                         schedule={s}
                         categories={categories}
-                        onStatusChange={onStatusChange}
+                        onStatusChange={actions.onStatusChange}
                         onClick={onScheduleClick}
-                        action={
-                          <ActionMenu
-                            scheduleId={s.id}
-                            important={s.important}
-                            onToggleImportant={onToggleImportant}
-                            onPostpone={onPostpone}
-                            onMoveToBacklog={onMoveToBacklog}
-                            onDelete={onDelete}
-                          />
-                        }
+                        action={menu(s)}
                       />
                     ))}
                   </div>

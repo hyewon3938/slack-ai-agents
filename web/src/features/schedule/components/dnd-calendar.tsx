@@ -127,12 +127,9 @@ export function DndCalendar({ children, schedules, onMove }: DndCalendarProps) {
               zIndex: 9999,
             }}
           >
-            <div className="w-48 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-medium text-gray-700 shadow-lg ring-1 ring-gray-200">
-              {isResize ? (
-                <span className="text-blue-600">{activeSchedule.title} — 기간 설정 중</span>
-              ) : (
-                <span className="truncate block">{activeSchedule.title}</span>
-              )}
+            <div className="w-48 truncate rounded-card border border-border bg-surface px-2.5 py-2 text-[12.5px] leading-[1.4] font-medium text-text shadow-elevated">
+              {activeSchedule.title}
+              {isResize && <span className="font-normal text-text-muted"> · 기간 설정 중</span>}
             </div>
           </div>,
           document.body,

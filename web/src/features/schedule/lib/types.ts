@@ -38,8 +38,8 @@ export function compareByStatus(a: ScheduleRow, b: ScheduleRow): number {
 }
 
 export const STATUS_LABELS: Record<ScheduleStatus, string> = {
-  todo: '할일',
-  'in-progress': '진행중',
+  todo: '할 일',
+  'in-progress': '진행 중',
   done: '완료',
   cancelled: '취소',
 };

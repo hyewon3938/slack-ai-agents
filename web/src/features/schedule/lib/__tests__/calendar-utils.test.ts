@@ -220,4 +220,22 @@ describe('computeWeekLayout', () => {
 
     expect(result.laneCountPerDay).toEqual([1, 1, 0, 1, 1, 0, 0]);
   });
+
+  it('asSpan에 걸린 하루짜리 일정은 한 칸 막대로 레인을 받는다', () => {
+    const schedules = [
+      makeSchedule({ id: 1, date: '2026-03-10', category_id: 9 }),
+      makeSchedule({ id: 2, date: '2026-03-10', end_date: '2026-03-12', category_id: 9 }),
+      makeSchedule({ id: 3, date: '2026-03-10' }),
+    ];
+    const result = computeWeekLayout(weekDays, schedules, [], {
+      asSpan: (s) => s.category_id === 9,
+    });
+
+    expect(result.spans.map((sp) => [sp.schedule.id, sp.startCol, sp.endCol, sp.lane])).toEqual([
+      [2, 1, 3, 0],
+      [1, 1, 1, 1],
+    ]);
+    expect(result.singleDay.get('2026-03-10')?.map((s) => s.id)).toEqual([3]);
+    expect(result.laneCountPerDay).toEqual([0, 2, 1, 1, 0, 0, 0]);
+  });
 });

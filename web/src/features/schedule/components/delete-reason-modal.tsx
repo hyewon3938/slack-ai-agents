@@ -45,16 +45,16 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
   return (
     <Modal open={open} onClose={onClose} title="일정 삭제">
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">왜 삭제하는지 남겨두면 나중에 패턴 분석에 쓰여.</p>
+        <p className="text-sm text-text-muted">왜 삭제하는지 남겨두면 나중에 패턴 분석에 쓰여.</p>
 
-        <div className="space-y-1.5">
+        <div className="flex flex-col gap-1.5">
           {DELETE_REASONS.map((r) => (
             <label
               key={r.value}
-              className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 transition ${
+              className={`flex cursor-pointer items-center gap-2.5 rounded-control border px-3 py-2.5 transition ${
                 category === r.value
-                  ? 'border-red-300 bg-red-50'
-                  : 'border-gray-200 hover:bg-gray-50'
+                  ? 'border-[color-mix(in_srgb,var(--danger)_45%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_7%,var(--surface))]'
+                  : 'border-border hover:bg-surface-muted'
               }`}
             >
               <input
@@ -63,9 +63,9 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
                 value={r.value}
                 checked={category === r.value}
                 onChange={() => setCategory(r.value)}
-                className="h-4 w-4 border-gray-300 text-red-500 focus:ring-red-200"
+                className="m-0 h-4 w-4 accent-[var(--danger)]"
               />
-              <span className="text-sm text-gray-700">{r.label}</span>
+              <span className="text-[13.5px] text-text">{r.label}</span>
             </label>
           ))}
         </div>
@@ -76,7 +76,7 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
           rows={2}
           maxLength={300}
           placeholder={needText ? '무슨 일인지 적어줘' : '덧붙일 메모 (선택)'}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text placeholder:text-text-subtle focus:border-text focus:shadow-[0_0_0_3px_var(--selected)] focus:outline-none"
         />
 
         <div className="flex gap-2">
@@ -84,7 +84,7 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+            className="rounded-control px-4 py-2.5 text-sm font-medium text-text-muted transition hover:bg-surface-muted"
           >
             취소
           </button>
@@ -92,7 +92,7 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
             type="button"
             onClick={handleConfirm}
             disabled={!canSubmit}
-            className="rounded-lg bg-red-500 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-600 disabled:opacity-50"
+            className="rounded-control bg-danger px-5 py-2.5 text-sm font-medium text-danger-fg transition hover:opacity-90 disabled:opacity-45"
           >
             {deleting ? '삭제중...' : '삭제'}
           </button>

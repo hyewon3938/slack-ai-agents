@@ -32,17 +32,15 @@ export function getCalendarRange(
   let end: Date;
 
   switch (view) {
+    // 일 보기도 그 달 전체를 받는다 — 옆 미니 달력에 일정이 있는 날을 점으로 표시
     case 'month':
+    case 'day':
       start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: WEEK_START });
       end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: WEEK_START });
       break;
     case 'week':
       start = startOfWeek(currentDate, { weekStartsOn: WEEK_START });
       end = endOfWeek(currentDate, { weekStartsOn: WEEK_START });
-      break;
-    case 'day':
-      start = currentDate;
-      end = currentDate;
       break;
   }
 
@@ -108,6 +106,10 @@ export function useCalendarNavigation(initialView?: CalendarView) {
     setSelectedDate(format(new Date(), 'yyyy-MM-dd'));
   };
 
+  const goToDate = (date: Date) => {
+    setCurrentDate(date);
+  };
+
   const handleSelectDate = (dateStr: string) => {
     setSelectedDate(dateStr === selectedDate ? null : dateStr);
   };
@@ -121,6 +123,7 @@ export function useCalendarNavigation(initialView?: CalendarView) {
     handlePrev,
     handleNext,
     handleToday,
+    goToDate,
     handleSelectDate,
   };
 }

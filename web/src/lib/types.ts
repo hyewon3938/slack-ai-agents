@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 // ─── 카테고리 (공통) ─────────────────────────────────
 
 export type CategoryType = 'task' | 'event';
@@ -37,31 +39,41 @@ export const PRESET_COLORS: Record<string, string> = {
   gray: '#e5e7eb',
 };
 
-/** hex 색상의 상대 밝기 (0~1) */
-function luminance(hex: string): number {
+/** hex 색상을 HSL로 바꾼다. h는 0~359, s와 l은 0~100 정수 */
+export function hexToHsl(hex: string): { h: number; s: number; l: number } {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
   const b = parseInt(hex.slice(5, 7), 16) / 255;
-  return 0.299 * r + 0.587 * g + 0.114 * b;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
-/** hex 값에서 배경색 기반 스타일 생성 (색상 → 배경, 텍스트 자동 결정) */
-export function hexToStyles(hex: string): { bg: string; border: string; text: string } {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const textColor = luminance(hex) > 0.45 ? '#1f2937' : '#ffffff';
-  return {
-    bg: `rgba(${r}, ${g}, ${b}, 0.85)`,
-    border: `rgba(${r}, ${g}, ${b}, 1)`,
-    text: textColor,
-  };
-}
+/** 화면에 그릴 때 쓰는 채도 상한. 저장값이 진해도 무채색 화면에서 튀지 않게 낮춘다 */
+const CATEGORY_MAX_SATURATION = 40;
+/** gray 프리셋은 거의 무채색으로 둔다 */
+const GRAY_SATURATION = 4;
 
-/** 색상 키(프리셋명 또는 hex)에서 인라인 스타일 생성 */
-export function getCategoryStyle(colorKey: string): { bg: string; border: string; text: string } {
-  const hex = colorToHex(colorKey);
-  return hexToStyles(hex);
+/**
+ * 카테고리 색을 CSS 변수 두 개(--cat-h, --cat-s)로 돌려준다.
+ * 배경·막대·글자 색은 globals.css의 .cat-color가 라이트·다크마다 계산하고,
+ * 유틸리티 bg-cat, bg-cat-bar, text-cat-fg로 쓴다. 저장값(프리셋 이름이나 hex)은 그대로 둔다.
+ */
+export function getCategoryVars(colorKey: string): CSSProperties {
+  const { h, s } = hexToHsl(colorToHex(colorKey));
+  const sat = colorKey === 'gray' ? GRAY_SATURATION : Math.min(s, CATEGORY_MAX_SATURATION);
+  return { '--cat-h': String(h), '--cat-s': `${sat}%` } as CSSProperties;
 }
 
 /** 색상 키에서 hex 값 가져오기 */

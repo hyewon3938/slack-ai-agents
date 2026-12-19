@@ -6,6 +6,7 @@ import type { ScheduleRow } from '@/features/schedule/lib/types';
 import { compareSchedulePriority } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
 import { ScheduleCard } from './schedule-card';
+import { PillarBox, coversDate } from './day-view';
 
 interface DayDetailPanelProps {
   dateStr: string;
@@ -14,9 +15,11 @@ interface DayDetailPanelProps {
   onScheduleClick: (schedule: ScheduleRow) => void;
   onStatusChange: (id: number, status: string) => void;
   onClose: () => void;
+  /** panel은 월간 오른쪽 칸, sheet는 폰 바텀시트 */
+  variant?: 'panel' | 'sheet';
 }
 
-// 날짜 클릭 시 보여줄 일간 상세 패널
+/** 월 보기에서 날짜를 고르면 보여 주는 그 날의 일정 목록 */
 export function DayDetailPanel({
   dateStr,
   schedules,
@@ -24,36 +27,50 @@ export function DayDetailPanel({
   onScheduleClick,
   onStatusChange,
   onClose,
+  variant = 'panel',
 }: DayDetailPanelProps) {
   const date = new Date(dateStr + 'T12:00:00+09:00');
-  const formatted = format(date, 'M월 d일 (EEE)', { locale: ko });
   const daySchedules = schedules
-    .filter((s) => {
-      if (s.date === dateStr) return true;
-      if (s.date && s.end_date && s.date <= dateStr && s.end_date >= dateStr) return true;
-      return false;
-    })
+    .filter((s) => coversDate(s, dateStr))
     .sort((a, b) => compareSchedulePriority(a, b, categories));
+  const isSheet = variant === 'sheet';
 
   return (
-    <div className="min-h-full border-t border-b border-gray-200 bg-white p-4 md:border-l">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-semibold text-gray-800">{formatted}</h3>
+    <div className={`flex flex-col bg-surface ${isSheet ? '' : 'h-full border-l border-border'}`}>
+      <div
+        className={`flex items-center justify-between border-b border-border ${
+          isSheet ? 'px-5 pb-2.5' : 'px-4 pt-3.5 pb-3'
+        }`}
+      >
+        <h4 className="flex items-center gap-2 text-[15px] font-bold text-text">
+          {format(date, 'M월 d일 EEEE', { locale: ko })}
+          <PillarBox dateStr={dateStr} small />
+        </h4>
         <button
+          type="button"
           onClick={onClose}
-          className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100"
+          aria-label="닫기"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-control text-text-subtle transition hover:bg-surface-muted hover:text-text"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <svg
+            width={18}
+            height={18}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
       </div>
 
-      {daySchedules.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-400">일정 없음</p>
-      ) : (
-        <div className="space-y-2">
-          {daySchedules.map((s) => (
+      <div className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-3">
+        {daySchedules.length === 0 ? (
+          <p className="py-6 text-center text-[13px] text-text-subtle">일정 없음</p>
+        ) : (
+          daySchedules.map((s) => (
             <ScheduleCard
               key={s.id}
               schedule={s}
@@ -61,9 +78,9 @@ export function DayDetailPanel({
               onStatusChange={onStatusChange}
               onClick={onScheduleClick}
             />
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </div>
     </div>
   );
 }

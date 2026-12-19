@@ -2,24 +2,27 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import type { ScheduleRow } from '@/features/schedule/lib/types';
 
-interface ActionMenuProps {
-  scheduleId: number;
-  important?: boolean;
-  onToggleImportant?: (id: number) => void;
+/** 카드 메뉴가 부르는 일정 변경 함수 묶음 */
+export interface ScheduleActionHandlers {
+  onStatusChange: (id: number, status: string) => void;
+  onToggleImportant: (id: number) => void;
   onPostpone: (id: number) => void;
   onMoveToBacklog: (id: number) => void;
   onDelete: (id: number) => void;
 }
 
-export function ActionMenu({
-  scheduleId,
-  important,
-  onToggleImportant,
-  onPostpone,
-  onMoveToBacklog,
-  onDelete,
-}: ActionMenuProps) {
+interface ActionMenuProps {
+  schedule: Pick<ScheduleRow, 'id' | 'important' | 'status'>;
+  actions: ScheduleActionHandlers;
+}
+
+const MENU_WIDTH = 160;
+const ITEM_BASE = 'flex w-full items-center rounded-control px-2.5 py-2 text-left text-[13px]';
+const ITEM = `${ITEM_BASE} text-text hover:bg-surface-muted`;
+
+export function ActionMenu({ schedule, actions }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -28,10 +31,7 @@ export function ActionMenu({
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
-    setMenuPos({
-      top: rect.bottom + 4,
-      left: rect.right - 160, // w-40 = 160px, 오른쪽 정렬
-    });
+    setMenuPos({ top: rect.bottom + 4, left: rect.right - MENU_WIDTH });
   }, []);
 
   useEffect(() => {
@@ -48,26 +48,42 @@ export function ActionMenu({
         setOpen(false);
       }
     };
+    const handleScroll = () => setOpen(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
 
     document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('scroll', () => setOpen(false), true);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('scroll', () => setOpen(false), true);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [open, updatePosition]);
+
+  const run = (fn: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setOpen(false);
+    fn();
+  };
+  const { id } = schedule;
+  const cancelled = schedule.status === 'cancelled';
 
   return (
     <>
       <button
         ref={buttonRef}
+        type="button"
+        aria-label="일정 메뉴"
         onClick={(e) => {
           e.stopPropagation();
           setOpen(!open);
         }}
-        className="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+        className="grid h-6 w-6 place-items-center rounded-[6px] text-text-subtle transition hover:bg-surface-muted hover:text-text-muted"
       >
-        <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+        <svg className="h-[15px] w-[15px] fill-current" viewBox="0 0 20 20" aria-hidden>
           <path d="M10 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4z" />
         </svg>
       </button>
@@ -76,50 +92,36 @@ export function ActionMenu({
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] w-40 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
-            style={{ top: menuPos.top, left: menuPos.left }}
+            role="menu"
+            className="fixed z-[9999] rounded-popover border border-border bg-surface p-1 shadow-elevated"
+            style={{ top: menuPos.top, left: menuPos.left, width: MENU_WIDTH }}
           >
-            {onToggleImportant && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                  onToggleImportant(scheduleId);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-              >
-                {important ? '중요 해제' : '중요 설정'}
-              </button>
-            )}
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-                onPostpone(scheduleId);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+              type="button"
+              className={ITEM}
+              onClick={run(() => actions.onToggleImportant(id))}
             >
+              {schedule.important ? '중요 해제' : '중요 설정'}
+            </button>
+            <button type="button" className={ITEM} onClick={run(() => actions.onPostpone(id))}>
               내일로 미루기
             </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-                onMoveToBacklog(scheduleId);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-            >
+            <button type="button" className={ITEM} onClick={run(() => actions.onMoveToBacklog(id))}>
               백로그로 이동
             </button>
-            <div className="my-1 border-t border-gray-100" />
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(false);
-                // 삭제 확인은 사유 모달(DeleteReasonModal) 단일 지점 — 여기에 confirm 추가 금지 (#590)
-                onDelete(scheduleId);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50"
+              type="button"
+              className={ITEM}
+              onClick={run(() => actions.onStatusChange(id, cancelled ? 'todo' : 'cancelled'))}
+            >
+              {cancelled ? '취소 해제' : '취소하기'}
+            </button>
+            <hr className="mx-1.5 my-1 border-border" />
+            <button
+              type="button"
+              // 삭제 확인은 사유 모달(DeleteReasonModal) 단일 지점 — 여기에 confirm 추가 금지 (#590)
+              onClick={run(() => actions.onDelete(id))}
+              className={`${ITEM_BASE} text-danger hover:bg-[color-mix(in_srgb,var(--danger)_8%,var(--surface))]`}
             >
               삭제
             </button>

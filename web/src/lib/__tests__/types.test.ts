@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hexToStyles, getCategoryStyle, colorToHex } from '../types';
+import { hexToHsl, getCategoryVars, colorToHex } from '../types';
 import { isValidStatus, compareByStatus } from '@/features/schedule/lib/types';
 import {
   compareSchedulePriority,
@@ -55,45 +55,49 @@ describe('compareByStatus', () => {
   });
 });
 
-// ─── hexToStyles ────────────────────────────────────────
+// ─── hexToHsl ───────────────────────────────────────────
 
-describe('hexToStyles', () => {
-  it('밝은 색상에는 어두운 텍스트를 반환한다', () => {
-    const result = hexToStyles('#ffffff');
-    expect(result.text).toBe('#1f2937');
+describe('hexToHsl', () => {
+  it('무채색은 채도 0을 돌려준다', () => {
+    expect(hexToHsl('#ffffff')).toEqual({ h: 0, s: 0, l: 100 });
+    expect(hexToHsl('#000000')).toEqual({ h: 0, s: 0, l: 0 });
   });
 
-  it('어두운 색상에는 흰색 텍스트를 반환한다', () => {
-    const result = hexToStyles('#000000');
-    expect(result.text).toBe('#ffffff');
-  });
-
-  it('rgba 배경색을 생성한다', () => {
-    const result = hexToStyles('#ff0000');
-    expect(result.bg).toBe('rgba(255, 0, 0, 0.85)');
-    expect(result.border).toBe('rgba(255, 0, 0, 1)');
+  it('원색의 색상과 채도를 계산한다', () => {
+    expect(hexToHsl('#ff0000')).toEqual({ h: 0, s: 100, l: 50 });
+    expect(hexToHsl('#00ff00')).toEqual({ h: 120, s: 100, l: 50 });
+    expect(hexToHsl('#0000ff')).toEqual({ h: 240, s: 100, l: 50 });
   });
 });
 
-// ─── getCategoryStyle ───────────────────────────────────
+// ─── getCategoryVars ────────────────────────────────────
 
-describe('getCategoryStyle', () => {
-  it('프리셋 색상에서 인라인 스타일을 반환한다', () => {
-    const result = getCategoryStyle('violet');
-    expect(result.bg).toContain('rgba(');
-    expect(result.text).toBeDefined();
-    expect(result.border).toBeDefined();
+function varsOf(colorKey: string): Record<string, string> {
+  return getCategoryVars(colorKey) as Record<string, string>;
+}
+
+describe('getCategoryVars', () => {
+  it('프리셋 이름에서 색상과 채도 변수를 만든다', () => {
+    // violet #ddd6fe → h 251
+    expect(varsOf('violet')).toEqual({ '--cat-h': '251', '--cat-s': '40%' });
   });
 
-  it('hex 색상에서 인라인 스타일을 반환한다', () => {
-    const result = getCategoryStyle('#ff5733');
-    expect(result.bg).toContain('rgba(');
-    expect(result.text).toBeDefined();
+  it('채도는 40%를 넘기지 않는다', () => {
+    expect(varsOf('#ff5733')['--cat-s']).toBe('40%');
   });
 
-  it('알 수 없는 색상은 gray hex로 폴백한다', () => {
-    const result = getCategoryStyle('unknown');
-    expect(result.bg).toContain('rgba(107');
+  it('채도가 40%보다 낮으면 그대로 쓴다', () => {
+    // #8f9fa8: s 13
+    expect(varsOf('#8f9fa8')['--cat-s']).toBe('13%');
+  });
+
+  it('gray 프리셋은 채도 4%로 고정한다', () => {
+    expect(varsOf('gray')['--cat-s']).toBe('4%');
+  });
+
+  it('알 수 없는 색상은 fallback 회색의 색상으로 계산한다', () => {
+    // #6b7280 → h 220
+    expect(varsOf('unknown')['--cat-h']).toBe('220');
   });
 });
 

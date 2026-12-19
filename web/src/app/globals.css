@@ -19,6 +19,7 @@
   --accent-fg: #ffffff;
   --selected: #f0f0f1;
   --danger: #dc2626;
+  --danger-fg: #fff;
   --star: #d39e00;
   --saturday: #6b8fc7;
   --overlay: rgba(0, 0, 0, 0.36);
@@ -44,6 +45,7 @@
     --accent-fg: #17171a;
     --selected: #24242a;
     --danger: #f87171;
+    --danger-fg: #17171a;
     --star: #e3b341;
     --saturday: #7f9fd0;
     --overlay: rgba(0, 0, 0, 0.6);
@@ -52,6 +54,24 @@
     --segment-active: var(--border-strong);
     --segment-shadow: none;
     color-scheme: dark;
+  }
+}
+
+/*
+ * 카테고리 색. 요소에 .cat-color와 getCategoryVars()의 --cat-h, --cat-s를 달면
+ * 배경·막대·글자 색을 테마에 맞게 계산한다. 값은 이 요소에서 계산되어 자식에게 그대로 내려간다.
+ */
+.cat-color {
+  --cat-bg: hsl(var(--cat-h) var(--cat-s) 94%);
+  --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 68%);
+  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 30%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has([data-theme='auto']) .cat-color {
+    --cat-bg: hsl(var(--cat-h) calc(var(--cat-s) * 0.55) 20%);
+    --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 52%);
+    --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.8) 82%);
   }
 }
 
@@ -72,6 +92,7 @@
   --color-accent-fg: var(--accent-fg);
   --color-selected: var(--selected);
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-star: var(--star);
   --color-saturday: var(--saturday);
   --color-overlay: var(--overlay);
@@ -79,6 +100,9 @@
   --shadow-subtle: var(--shadow-sm);
   --color-segment-active: var(--segment-active);
   --shadow-segment: var(--segment-shadow);
+  --color-cat: var(--cat-bg);
+  --color-cat-bar: var(--cat-bar);
+  --color-cat-fg: var(--cat-text);
 }
 
 @theme {

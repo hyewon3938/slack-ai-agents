@@ -23,14 +23,26 @@ export interface WeekLayout {
   laneCountPerDay: number[];
 }
 
+export interface WeekLayoutOptions {
+  /** 하루짜리라도 막대로 그릴 일정. 주간 이벤트 줄과 월간 이벤트 막대가 쓴다 */
+  asSpan?: (s: ScheduleRow) => boolean;
+}
+
 /**
  * 한 주의 일정을 스패닝(다일) / 단일 일정으로 분리하고
  * 스패닝 일정에 레인(세로 위치)을 배정한다.
  */
-export function computeWeekLayout(weekDays: Date[], schedules: ScheduleRow[], categories: CategoryRow[] = []): WeekLayout {
+export function computeWeekLayout(
+  weekDays: Date[],
+  schedules: ScheduleRow[],
+  categories: CategoryRow[] = [],
+  options: WeekLayoutOptions = {},
+): WeekLayout {
   const weekDateStrs = weekDays.map((d) => format(d, 'yyyy-MM-dd'));
   const weekStart = weekDateStrs[0]!;
   const weekEnd = weekDateStrs[6]!;
+  const isMulti = (s: ScheduleRow) => !!(s.end_date && s.end_date > s.date!);
+  const isSpan = (s: ScheduleRow) => isMulti(s) || !!options.asSpan?.(s);
 
   const spans: WeekSpan[] = [];
   const singleDay = new Map<string, ScheduleRow[]>();
@@ -46,21 +58,22 @@ export function computeWeekLayout(weekDays: Date[], schedules: ScheduleRow[], ca
 
   // 다일 일정 먼저 (시작일 빠른 순, 같으면 긴 기간 우선), 그 다음 단일 일정
   relevant.sort((a, b) => {
-    const aMulti = !!(a.end_date && a.end_date > a.date!);
-    const bMulti = !!(b.end_date && b.end_date > b.date!);
-    if (aMulti !== bMulti) return aMulti ? -1 : 1;
-    if (aMulti && bMulti) {
+    const aSpan = isSpan(a);
+    const bSpan = isSpan(b);
+    if (aSpan !== bSpan) return aSpan ? -1 : 1;
+    if (aSpan && bSpan) {
       const cmp = a.date!.localeCompare(b.date!);
       if (cmp !== 0) return cmp;
-      return b.end_date!.localeCompare(a.end_date!);
+      return (b.end_date ?? b.date!).localeCompare(a.end_date ?? a.date!);
     }
     return (a.date ?? '').localeCompare(b.date ?? '');
   });
 
   for (const s of relevant) {
-    if (s.end_date && s.end_date > s.date!) {
+    if (isSpan(s)) {
+      const end = isMulti(s) ? s.end_date! : s.date!;
       const clampedStart = s.date! < weekStart ? weekStart : s.date!;
-      const clampedEnd = s.end_date > weekEnd ? weekEnd : s.end_date;
+      const clampedEnd = end > weekEnd ? weekEnd : end;
 
       const startCol = weekDateStrs.indexOf(clampedStart);
       const endCol = weekDateStrs.indexOf(clampedEnd);
@@ -81,7 +94,7 @@ export function computeWeekLayout(weekDays: Date[], schedules: ScheduleRow[], ca
       }
 
       const startsBeforeWeek = s.date! < weekStart;
-      const endsAfterWeek = s.end_date! > weekEnd;
+      const endsAfterWeek = end > weekEnd;
       spans.push({ schedule: s, startCol, endCol, lane, startsBeforeWeek, endsAfterWeek });
     } else {
       const dateStr = s.date!;

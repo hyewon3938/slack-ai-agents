@@ -88,6 +88,7 @@ ORDER BY
 features/schedule/
 ├── components/
 │   ├── calendar-header.tsx     # 뷰 전환(월/주/일) + 날짜 네비게이션
+│   ├── filter-popover.tsx      # 상태·카테고리 필터 팝오버 (헤더의 필터 버튼)
 │   ├── month-view.tsx          # 월간 캘린더 뷰
 │   ├── week-view.tsx           # 주간 캘린더 뷰
 │   ├── day-view.tsx            # 일간 상세 뷰
@@ -101,13 +102,14 @@ features/schedule/
 │   ├── move-toast.tsx          # 일정 이동·되돌리기 결과 토스트 (되돌리기 버튼 포함)
 │   ├── status-badge.tsx        # 상태 뱃지 컴포넌트
 │   ├── saju-pillar-label.tsx   # 사주 일주 라벨 (월/주 뷰 공용)
-│   └── action-menu.tsx         # 일정 컨텍스트 메뉴 (수정/삭제/미루기 등)
+│   └── action-menu.tsx         # 일정 컨텍스트 메뉴 (수정/중요/미루기/백로그/취소/삭제)
 ├── hooks/
 │   ├── use-schedules.ts        # 일정 조회·폴링 + CRUD, 아래 훅 3개를 묶어 반환
 │   ├── use-calendar-navigation.ts # 보기 방식·기준 날짜·선택 날짜, 조회 범위 계산
 │   ├── use-schedule-filters.ts # 카테고리·상태 필터와 필터 적용 목록
 │   ├── use-schedule-moves.ts   # 날짜 이동, 되돌리기 기록, 결과 토스트
 │   ├── use-backlog.ts          # 백로그(날짜 미지정) 일정 관리
+│   ├── use-backlog-list.ts     # 일간 뷰 옆 백로그 목록과 이 날로 지정
 │   └── use-undo-shortcut.ts    # Ctrl+Z / Cmd+Z 되돌리기 단축키
 └── lib/
     ├── types.ts                # ScheduleRow, ScheduleStatus, 정렬 함수
@@ -128,8 +130,8 @@ features/schedule/
 ### 카테고리 색상 시스템
 - 프리셋: `PRESET_COLORS` (violet, amber, rose, emerald, sky, blue, orange, pink, teal, indigo, gray)
 - 커스텀 hex 지원
-- `hexToStyles()`: hex -> `{ bg, border, text }` 인라인 스타일 (밝기 기반 텍스트 색상 자동 결정)
-- `getCategoryStyle()`: 프리셋명 또는 hex를 받아 스타일 반환
+- `getCategoryVars()`: 프리셋명이나 hex를 받아 HSL 색상과 채도를 `--cat-h`, `--cat-s` CSS 변수로 반환한다. 채도는 40%를 넘지 않게 줄이고, gray는 4%로 고정한다
+- 요소에 `.cat-color` 클래스와 이 변수를 함께 달면 `globals.css`의 식이 라이트·다크에 맞는 배경, 글자, 점 색을 계산하고, 화면에서는 `bg-cat`, `text-cat-fg`, `bg-cat-bar` 유틸리티로 쓴다. 식과 값은 [docs/design-system.md](../design-system.md) 「카테고리 색」에 있다
 
 ### 정렬 우선순위 (compareSchedulePriority)
 1. event 타입 최상위 (categories.type = 'event')
@@ -160,15 +162,22 @@ features/schedule/
   - 표시 형식: `庚子 경자` (한자 `font-medium` + 한글)
     - 주·일 뷰: `text-[11px]` + `flex-wrap`(좁아지면 두 줄 자동 분리)
     - 월간 뷰: `compact` 모드 — `text-[9px] sm:text-[10px]` + `whitespace-nowrap`(한 줄 고정). 좁은 모바일 셀에서 헤더 높이를 예측 가능하게 유지해 스패닝 바와 겹치지 않게
-  - 적용 위치: `month-view.tsx` 날짜 셀(숫자 아래) + `week-view.tsx` 데스크탑 grid 셀·모바일 리스트 카드 + `day-view.tsx` 헤더 옆(자체 배지)
-  - 색상: 오늘 `text-blue-600`, 이번 달 아님(월간 뷰) `text-gray-300`, 그 외 `text-gray-500` (day-view 헤더는 항상 `text-blue-600`)
-  - 컴포넌트: `SajuPillarLabel` (`saju-pillar-label.tsx`) — 월·주 뷰 공용. `today`/`dimmed`/`compact`/`align` prop으로 뷰별 변형. day-view는 헤더용 자체 배지 사용
-  - 월간 뷰는 일주 라벨 한 줄만큼 `DATE_ROW_HEIGHT`를 34→44로 올려 스패닝 바 시작 위치를 라벨 아래로 내림
+  - 적용 위치: `month-view.tsx` 날짜 셀(숫자 오른쪽) + `week-view.tsx` 데스크탑 grid 셀·모바일 리스트 카드 + `day-view.tsx` 헤더 옆(`PillarBox` 테두리 상자)
+  - 색상: 오늘은 `text-text`에 굵은 한자, 그 외는 `text-text-muted`, 이번 달이 아닌 날(월간 뷰)은 불투명도 40%
+  - 컴포넌트: `SajuPillarLabel` (`saju-pillar-label.tsx`) — 월·주 뷰 공용. `today`/`dimmed`/`compact`/`align` prop으로 뷰별 변형. day-view는 헤더용 `PillarBox` 사용
+  - 월간 뷰는 날짜 숫자와 일주 라벨을 한 줄에 두고, 여러 날 일정 막대를 그 아래 `BAR_TOP`(36px)부터 놓는다
 
 ### 필터링
-- 카테고리 필터 (상위 + 하위 카테고리)
+- 캘린더 헤더의 필터 버튼이 `filter-popover.tsx` 팝오버를 연다. 폰에서는 버튼이 아이콘만 남고, 고른 조건 수를 배지로 보여 준다
+- 카테고리 필터 (상위 + 하위 카테고리, 상위를 해제하면 그 아래 하위 선택도 지움)
 - 상태 필터 (todo/in-progress/done/cancelled)
+- 필터 상태와 적용 목록은 `use-schedule-filters.ts`가 맡고, 월·주·일 뷰에 모두 적용한다
 - Optimistic update: 상태 변경, 중요 토글 시 즉시 UI 반영
+
+### 상태 바꾸기와 취소
+- 카드 체크박스는 할 일, 진행 중, 완료, 다시 할 일 순서로 바꾼다
+- 취소는 더보기 메뉴의 취소하기로 고르고, 취소한 일정은 같은 메뉴의 취소 해제로 `todo`로 되돌린다
+- 일간 뷰와 폰 날짜 머리의 완료 수(`countDayTasks`)는 취소한 할 일을 분모에서 빼고 센다
 
 ### 백로그
 - `date IS NULL`인 일정
@@ -189,7 +198,7 @@ features/schedule/
 - 폰: 켜진 섹션이 일정 하나라서 하단 탭에 캘린더, 백로그, 카테고리, 설정 4개를 둡니다. 설정을 누르면 바텀시트로 화면 테마 상태와 로그아웃을 보여 줍니다.
 - 앱 셸은 `web/src/components/ui/app-shell.tsx`이고, `web/src/app/schedules/layout.tsx`가 일정 화면 전체를 이 셸로 감쌉니다.
 
-색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 섹션에서만 운영체제 설정을 따르는데, 일정 섹션은 캘린더 화면을 토큰으로 옮기는 #677에서 켤 예정이라 지금은 라이트로 고정돼 있습니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md)).
+색, 그림자, 모서리는 `web/src/app/globals.css`의 디자인 토큰으로 쓰고, 토큰 이름과 값은 [docs/design-system.md](../design-system.md)에 있습니다. 다크 모드는 섹션 설정의 `darkMode`가 켜진 곳에서만 운영체제 설정을 따릅니다. 일정 섹션에서는 토큰으로 옮긴 캘린더 페이지(`/schedules/calendar`)만 페이지 단위 `darkMode`로 켜 두었고, 백로그와 카테고리 관리 화면은 아직 라이트로 고정돼 있습니다([ADR-0069](../adr/0069-design-tokens-and-section-dark-mode.md), [ADR-0071](../adr/0071-page-level-dark-mode.md)).
 
 ## 관련 Slack 에이전트
 

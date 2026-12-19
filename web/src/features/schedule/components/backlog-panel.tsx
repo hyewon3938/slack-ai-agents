@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { getCategoryStyle } from '@/lib/types';
+import { getCategoryVars } from '@/lib/types';
 import { getTodayISO } from '@/lib/kst';
 import { useBacklog } from '@/features/schedule/hooks/use-backlog';
 import { Modal } from '@/components/ui/modal';
@@ -82,13 +82,12 @@ export function BacklogPanel() {
               const items = grouped.get(cat) ?? [];
               const catRow = categories.find((c) => c.name === cat);
               const colorKey = catRow?.color ?? 'gray';
-              const style = getCategoryStyle(colorKey);
 
               return (
                 <div key={cat}>
                   <h3
-                    className="mb-2 inline-block rounded-full px-3 py-1 text-xs font-semibold"
-                    style={{ backgroundColor: style.bg, color: style.text }}
+                    className="cat-color mb-2 inline-block rounded-full bg-cat px-3 py-1 text-xs font-semibold text-cat-fg"
+                    style={getCategoryVars(colorKey)}
                   >
                     {cat} ({items.length})
                   </h3>
