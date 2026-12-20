@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 210개, 22703줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 210개, 22926줄이고 테스트 파일은 61개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -292,13 +292,13 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `route.ts` | 99 |  | function: `GET`, `POST`<br>const: `dynamic` |
+| `route.ts` | 111 |  | function: `GET`, `POST`<br>const: `dynamic` |
 
 ## `web/src/app/api/schedules/[id]`
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `route.ts` | 135 |  | function: `GET`, `PATCH`, `DELETE`<br>const: `dynamic` |
+| `route.ts` | 150 |  | function: `GET`, `PATCH`, `DELETE`<br>const: `dynamic` |
 
 테스트 파일 1개
 
@@ -611,7 +611,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `category-badge.tsx` | 14 |  | function: `CategoryBadge` |
 | `category-panel-parts.tsx` | 58 |  | function: `CategoryBadge`, `TypeBadge`, `TypeSelector` |
 | `day-detail-panel.tsx` | 86 |  | function: `DayDetailPanel` |
-| `day-view.tsx` | 391 |  | function: `coversDate`, `countDayTasks`, `PillarBox`, `DayView` |
+| `day-view.tsx` | 401 |  | function: `coversDate`, `countDayTasks`, `PillarBox`, `DayView` |
 | `delete-reason-modal.tsx` | 103 |  | function: `DeleteReasonModal` |
 | `dnd-calendar.tsx` | 139 |  | function: `DndCalendar` |
 | `draggable-card.tsx` | 81 |  | function: `useIsDraggingSchedule`, `ResizeHandle`, `DraggableCard` |
@@ -620,8 +620,8 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `month-view.tsx` | 254 |  | function: `MonthView` |
 | `move-toast.tsx` | 63 |  | function: `MoveToast` |
 | `saju-pillar-label.tsx` | 44 |  | function: `SajuPillarLabel` |
-| `schedule-card.tsx` | 236 |  | function: `CalendarIcon`, `ScheduleCard` |
-| `schedule-form.tsx` | 346 |  | function: `ScheduleForm` |
+| `schedule-card.tsx` | 269 |  | function: `CalendarIcon`, `ScheduleCard` |
+| `schedule-form.tsx` | 427 |  | function: `ScheduleForm` |
 | `sortable-category-item.tsx` | 136 |  | function: `SortableCategoryItem` |
 | `status-badge.tsx` | 21 |  | function: `StatusBadge` |
 | `status-bg.ts` | 7 |  | const: `STATUS_BG` |
@@ -650,8 +650,8 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `calendar-utils.ts` | 121 |  | function: `computeWeekLayout`<br>const: `WEEK_START`<br>type: `WeekSpan`, `WeekLayout`, `WeekLayoutOptions` |
 | `date-move.ts` | 75 |  | function: `isSameRange`, `computeDragResult`, `formatRangeLabel`<br>const: `UNDO_LIMIT`<br>type: `DragType`, `DateRange`, `MoveEntry` |
 | `delete-reasons.ts` | 21 |  | function: `isDeleteReasonCategory`<br>const: `DELETE_REASONS`<br>type: `DeleteReasonCategory`, `DeleteReason` |
-| `queries.ts` | 285 |  | function: `querySchedulesByRange`, `queryBacklogSchedules`, `queryScheduleById`, `createSchedule`, `updateSchedule`, `deleteSchedule`, `recordDeleteReason`, `queryCategories`, `createCategory`, `updateCategory`, `deleteCategory`, `reorderCategories`, `validateCategoryOwnership` |
-| `types.ts` | 129 |  | function: `isValidStatus`, `compareByStatus`, `isMultiDaySchedule`, `lookupCategory`, `getScheduleType`, `getScheduleTopCategoryName`, `compareSchedulePriority`<br>const: `SCHEDULE_STATUSES`, `STATUS_LABELS`, `NEXT_STATUS`<br>type: `ScheduleRow`, `ScheduleStatus` |
+| `queries.ts` | 298 |  | function: `querySchedulesByRange`, `queryBacklogSchedules`, `queryScheduleById`, `createSchedule`, `updateSchedule`, `deleteSchedule`, `recordDeleteReason`, `queryCategories`, `createCategory`, `updateCategory`, `deleteCategory`, `reorderCategories`, `validateCategoryOwnership` |
+| `types.ts` | 188 |  | function: `isValidStatus`, `compareByStatus`, `isMultiDaySchedule`, `isValidTime`, `validateScheduleTimes`, `formatScheduleTime`, `compareByStartTime`, `lookupCategory`, `getScheduleType`, `getScheduleTopCategoryName`, `compareSchedulePriority`<br>const: `SCHEDULE_STATUSES`, `STATUS_LABELS`, `NEXT_STATUS`<br>type: `ScheduleRow`, `ScheduleStatus` |
 
 테스트 파일 4개
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { NEXT_STATUS } from '@/features/schedule/lib/types';
+import { NEXT_STATUS, formatScheduleTime, isMultiDaySchedule } from '@/features/schedule/lib/types';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
 import { getCategoryVars } from '@/lib/types';
@@ -94,6 +94,13 @@ export function ScheduleCard({
   };
 
   const star = schedule.important ? <span className="text-star">★</span> : null;
+  // 하루 일정의 시각. 여러 날 일정의 시각은 날짜 범위 글자에 함께 쓴다
+  const timeLabel = formatScheduleTime(schedule);
+  // 월간 칩은 칸이 좁아 시작 시각만 쓰고, 폰 월간에서는 숨긴다
+  const chipTime =
+    schedule.start_time && !isMultiDaySchedule(schedule) ? (
+      <span className="shrink-0 font-semibold tabular-nums max-md:hidden">{schedule.start_time}</span>
+    ) : null;
 
   if (isEvent) {
     return (
@@ -108,6 +115,11 @@ export function ScheduleCard({
       >
         <CalendarIcon className={compact ? 'h-[11px] w-[11px] max-md:hidden' : 'h-3 w-3'} />
         {star}
+        {compact
+          ? chipTime
+          : timeLabel && (
+              <span className="shrink-0 font-semibold tabular-nums opacity-85">{timeLabel}</span>
+            )}
         <span className={`truncate ${isDone ? 'line-through' : ''}`}>{schedule.title}</span>
       </div>
     );
@@ -135,6 +147,7 @@ export function ScheduleCard({
           )}
         </button>
         {schedule.important && <span className="text-[10px] text-star">★</span>}
+        {chipTime}
         <span className={`truncate ${isDone ? 'line-through' : ''}`}>{schedule.title}</span>
       </div>
     );
@@ -180,6 +193,15 @@ export function ScheduleCard({
             }`}
           >
             {star && <span className="mr-[3px]">{star}</span>}
+            {timeLabel && (
+              <span
+                className={`mr-[5px] font-semibold whitespace-nowrap tabular-nums ${
+                  isDone ? 'text-text-subtle' : 'text-text-muted'
+                }`}
+              >
+                {timeLabel}
+              </span>
+            )}
             {schedule.title}
           </p>
 
@@ -189,7 +211,12 @@ export function ScheduleCard({
             {showChild && <CategoryBadge colorKey={cat.color} label={cat.name} />}
             {schedule.end_date && schedule.end_date !== schedule.date && (
               <span className="text-[11.5px] text-text-subtle">
-                {formatDateRange(schedule.date, schedule.end_date)}
+                {formatDateRange(
+                  schedule.date,
+                  schedule.end_date,
+                  schedule.start_time,
+                  schedule.end_time,
+                )}
               </span>
             )}
           </div>
@@ -227,10 +254,16 @@ export function ScheduleCard({
   );
 }
 
-function formatDateRange(date: string | null, endDate: string): string {
-  const fmt = (d: string) => {
+/** 기간 표시. 시각이 있으면 첫날과 끝 날 옆에 붙인다: '12/22 09:00 - 12/24 18:00' */
+function formatDateRange(
+  date: string | null,
+  endDate: string,
+  startTime?: string | null,
+  endTime?: string | null,
+): string {
+  const fmt = (d: string, t?: string | null) => {
     const [, m, day] = d.split('-');
-    return `${Number(m)}/${Number(day)}`;
+    return `${Number(m)}/${Number(day)}${t ? ` ${t}` : ''}`;
   };
-  return date ? `${fmt(date)} - ${fmt(endDate)}` : fmt(endDate);
+  return date ? `${fmt(date, startTime)} - ${fmt(endDate, endTime)}` : fmt(endDate, endTime);
 }

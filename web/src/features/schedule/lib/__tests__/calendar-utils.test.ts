@@ -13,6 +13,8 @@ const makeSchedule = (overrides: Partial<ScheduleRow> = {}): ScheduleRow => ({
   category_id: null,
   memo: null,
   important: false,
+  start_time: null,
+  end_time: null,
   ...overrides,
 });
 

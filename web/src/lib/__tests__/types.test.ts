@@ -3,8 +3,12 @@ import { hexToHsl, getCategoryVars, colorToHex } from '../types';
 import { isValidStatus, compareByStatus } from '@/features/schedule/lib/types';
 import {
   compareSchedulePriority,
+  compareByStartTime,
+  formatScheduleTime,
   lookupCategory,
   isMultiDaySchedule,
+  isValidTime,
+  validateScheduleTimes,
 } from '@/features/schedule/lib/types';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '../types';
@@ -40,6 +44,8 @@ describe('compareByStatus', () => {
     category_id: null,
     memo: null,
     important: false,
+    start_time: null,
+    end_time: null,
   });
 
   it('진행중 → 할일 → 완료 → 취소 순으로 정렬한다', () => {
@@ -138,6 +144,8 @@ const schedule = (overrides: Partial<ScheduleRow> = {}): ScheduleRow => ({
   category_id: null,
   memo: null,
   important: false,
+  start_time: null,
+  end_time: null,
   ...overrides,
 });
 
@@ -234,5 +242,87 @@ describe('compareSchedulePriority', () => {
     const personalChild = schedule({ id: 2, category_id: 31 }); // 부모 sort_order 3
     const work = schedule({ id: 3, category_id: 2 }); // sort_order 1
     expect(sortIds([noCategory, personalChild, work])).toEqual([3, 2, 1]);
+  });
+
+  it('활성 일정 안에서는 시각 있는 일정이 시작 시각 순으로 중요 일정보다 앞이다', () => {
+    const importantNoTime = schedule({ id: 1, important: true });
+    const late = schedule({ id: 2, start_time: '15:00' });
+    const early = schedule({ id: 3, start_time: '09:30', end_time: '10:00' });
+    expect(sortIds([importantNoTime, late, early])).toEqual([3, 2, 1]);
+  });
+
+  it('완료한 일정은 시각이 있어도 시각 없는 활성 일정보다 뒤다', () => {
+    const doneWithTime = schedule({ id: 1, status: 'done', start_time: '08:00' });
+    const todoNoTime = schedule({ id: 2 });
+    expect(sortIds([doneWithTime, todoNoTime])).toEqual([2, 1]);
+  });
+
+  it('event 일정끼리도 시작 시각 순이다', () => {
+    const lateEvent = schedule({ id: 1, category_id: 1, start_time: '19:00' });
+    const earlyEvent = schedule({ id: 2, category_id: 1, start_time: '12:00' });
+    expect(sortIds([lateEvent, earlyEvent])).toEqual([2, 1]);
+  });
+});
+
+// ─── 일정 시각 (#697) ───────────────────────────────────
+
+describe('compareByStartTime', () => {
+  it('둘 다 시각이 있으면 시작 시각 오름차순, 한쪽만 있으면 그쪽이 먼저', () => {
+    const a = schedule({ start_time: '09:00' });
+    const b = schedule({ start_time: '13:00' });
+    const none = schedule();
+    expect(compareByStartTime(a, b)).toBeLessThan(0);
+    expect(compareByStartTime(b, a)).toBeGreaterThan(0);
+    expect(compareByStartTime(none, a)).toBeGreaterThan(0);
+    expect(compareByStartTime(none, schedule())).toBe(0);
+  });
+
+  it('여러 날 일정의 시각은 정렬에 쓰지 않는다', () => {
+    const multi = schedule({ end_date: '2026-03-03', start_time: '08:00' });
+    expect(compareByStartTime(multi, schedule())).toBe(0);
+  });
+});
+
+describe('formatScheduleTime', () => {
+  it('하루 일정은 시작 시각만, 끝 시각이 있으면 범위로 쓴다', () => {
+    expect(formatScheduleTime(schedule({ start_time: '14:00' }))).toBe('14:00');
+    expect(formatScheduleTime(schedule({ start_time: '14:00', end_time: '15:30' }))).toBe(
+      '14:00-15:30',
+    );
+  });
+
+  it('시각이 없거나 여러 날 일정이면 null', () => {
+    expect(formatScheduleTime(schedule())).toBeNull();
+    expect(
+      formatScheduleTime(schedule({ end_date: '2026-03-02', start_time: '09:00' })),
+    ).toBeNull();
+  });
+});
+
+describe('isValidTime', () => {
+  it('HH:MM 24시간 형식만 통과한다', () => {
+    expect(isValidTime('00:00')).toBe(true);
+    expect(isValidTime('23:59')).toBe(true);
+    expect(isValidTime('24:00')).toBe(false);
+    expect(isValidTime('9:00')).toBe(false);
+    expect(isValidTime('09:00:00')).toBe(false);
+    expect(isValidTime(900)).toBe(false);
+  });
+});
+
+describe('validateScheduleTimes', () => {
+  it('보내지 않은 칸과 null은 통과한다', () => {
+    expect(validateScheduleTimes({})).toBeNull();
+    expect(validateScheduleTimes({ start_time: null, end_time: null })).toBeNull();
+    expect(validateScheduleTimes({ start_time: '10:00', end_time: '11:00' })).toBeNull();
+  });
+
+  it('형식이 틀린 시각은 거부한다', () => {
+    expect(validateScheduleTimes({ start_time: '25:00' })).not.toBeNull();
+    expect(validateScheduleTimes({ end_time: 'noon' })).not.toBeNull();
+  });
+
+  it('시작 시각을 비우면서 끝 시각만 넣으면 거부한다', () => {
+    expect(validateScheduleTimes({ start_time: null, end_time: '11:00' })).not.toBeNull();
   });
 });
