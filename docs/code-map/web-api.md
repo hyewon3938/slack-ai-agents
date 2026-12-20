@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`route.ts` 파일 40개에서 export한 HTTP 메서드를 한 줄씩 적었다.
+`route.ts` 파일 42개에서 export한 HTTP 메서드를 한 줄씩 적었다.
 인증 확인 칸에는 메서드 함수 본문에서 찾은 호출만 적는다. 인증 모듈에서 가져온 `require`로 시작하는 함수 호출과 `_SECRET`으로 끝나는 환경변수 읽기가 대상이다.
 찾지 못함은 본문에 그런 호출이 없다는 뜻이고, 그 라우트가 공개인지는 파일을 열어 확인한다.
 
@@ -62,6 +62,10 @@
 | `/api/routines/records/[id]` | PATCH | `requireAuth()` | `web/src/app/api/routines/records/[id]/route.ts` |
 | `/api/routines/records/[id]` | DELETE | `requireAuth()` | `web/src/app/api/routines/records/[id]/route.ts` |
 | `/api/routines/stats` | GET | `requireAuth()` | `web/src/app/api/routines/stats/route.ts` |
+| `/api/schedule-recurrences` | GET | `requireAuth()` | `web/src/app/api/schedule-recurrences/route.ts` |
+| `/api/schedule-recurrences` | POST | `requireAuth()` | `web/src/app/api/schedule-recurrences/route.ts` |
+| `/api/schedule-recurrences/[id]` | GET | `requireAuth()` | `web/src/app/api/schedule-recurrences/[id]/route.ts` |
+| `/api/schedule-recurrences/[id]` | PATCH | `requireAuth()` | `web/src/app/api/schedule-recurrences/[id]/route.ts` |
 | `/api/schedules` | GET | `requireAuth()` | `web/src/app/api/schedules/route.ts` |
 | `/api/schedules` | POST | `requireAuth()` | `web/src/app/api/schedules/route.ts` |
 | `/api/schedules/[id]` | GET | `requireAuth()` | `web/src/app/api/schedules/[id]/route.ts` |

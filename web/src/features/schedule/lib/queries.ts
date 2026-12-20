@@ -1,16 +1,18 @@
 import { query, queryOne } from '@/lib/db';
-import type { ScheduleRow } from '@/features/schedule/lib/types';
+import type { RecurrenceKind, RecurrenceRow, ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
 
 // ─── 일정 조회 ──────────────────────────────────────────
 
 const SCHEDULE_SELECT = `s.id, s.title, s.date::text, s.end_date::text, s.status,
   s.category_id, s.memo, s.important,
-  to_char(s.start_time, 'HH24:MI') AS start_time, to_char(s.end_time, 'HH24:MI') AS end_time`;
+  to_char(s.start_time, 'HH24:MI') AS start_time, to_char(s.end_time, 'HH24:MI') AS end_time,
+  s.recurrence_id, s.occurrence_date::text, s.occurrence_touched`;
 
 /** INSERT/UPDATE RETURNING 컬럼 (SCHEDULE_SELECT와 같은 모양, 별칭 없이 schedules 기준) */
 const SCHEDULE_RETURNING = `id, title, date::text, end_date::text, status, category_id, memo, important,
-  to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time`;
+  to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time,
+  recurrence_id, occurrence_date::text, occurrence_touched`;
 
 // 클라이언트에서 categories store와 join하므로 SELECT는 단순 FK만 반환.
 // 정렬 보조용 최상위 카테고리 이름은 ORDER BY 단계에서만 사용.
@@ -181,6 +183,119 @@ export const recordDeleteReason = async (
   );
 };
 
+// ─── 반복 규칙 (#698, #708) ──────────────────────────────
+// 회차(schedules 행)는 DB 트리거가 규칙 INSERT·UPDATE 때 다시 맞춘다(ADR-0073).
+// 앱은 규칙 행만 쓰고 회차를 직접 만들거나 지우지 않는다.
+
+const RECURRENCE_RETURNING = `id, title, category_id, memo, important,
+  to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time,
+  kind, weekdays::int[] AS weekdays, month_day::int AS month_day, start_date::text, paused`;
+
+/** 사용자의 반복 규칙 전체. 끝낸 규칙도 회차 표시와 다시 시작에 필요해서 함께 돌려준다 */
+export const queryRecurrences = async (userId: number): Promise<RecurrenceRow[]> =>
+  (
+    await query<RecurrenceRow>(
+      `SELECT ${RECURRENCE_RETURNING} FROM schedule_recurrences WHERE user_id = $1 ORDER BY id`,
+      [userId],
+    )
+  ).rows;
+
+export const queryRecurrenceById = async (
+  userId: number,
+  id: number,
+): Promise<RecurrenceRow | null> =>
+  queryOne<RecurrenceRow>(
+    `SELECT ${RECURRENCE_RETURNING} FROM schedule_recurrences WHERE user_id = $1 AND id = $2`,
+    [userId, id],
+  );
+
+export interface RecurrenceInput {
+  title: string;
+  category_id: number | null;
+  memo: string | null;
+  important: boolean;
+  start_time: string | null;
+  end_time: string | null;
+  kind: RecurrenceKind;
+  weekdays: number[] | null;
+  month_day: number | null;
+  start_date: string;
+}
+
+export const createRecurrence = async (
+  userId: number,
+  data: RecurrenceInput,
+): Promise<RecurrenceRow> => {
+  const result = await query<RecurrenceRow>(
+    `INSERT INTO schedule_recurrences
+       (user_id, title, category_id, memo, important, start_time, end_time,
+        kind, weekdays, month_day, start_date)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::smallint[], $10, $11)
+     RETURNING ${RECURRENCE_RETURNING}`,
+    [
+      userId,
+      data.title,
+      data.category_id,
+      data.memo,
+      data.important,
+      data.start_time,
+      data.end_time,
+      data.kind,
+      data.weekdays,
+      data.month_day,
+      data.start_date,
+    ],
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error('createRecurrence: INSERT returned no rows');
+  return row;
+};
+
+/** 고칠 수 있는 열 → SET 절에서 값에 붙일 캐스트. start_date는 만든 뒤 바꾸지 않는다 */
+const RECURRENCE_COLUMNS = new Map<string, string>([
+  ['title', ''],
+  ['category_id', ''],
+  ['memo', ''],
+  ['important', ''],
+  ['start_time', ''],
+  ['end_time', ''],
+  ['kind', ''],
+  ['weekdays', '::smallint[]'],
+  ['month_day', ''],
+  ['paused', ''],
+]);
+
+export type RecurrenceUpdate = Partial<Omit<RecurrenceInput, 'start_date'> & { paused: boolean }>;
+
+export const updateRecurrence = async (
+  userId: number,
+  id: number,
+  data: RecurrenceUpdate,
+): Promise<RecurrenceRow | null> => {
+  const fields: string[] = [];
+  const values: unknown[] = [userId];
+  let idx = 2;
+
+  for (const [key, value] of Object.entries(data)) {
+    const cast = RECURRENCE_COLUMNS.get(key);
+    if (value !== undefined && cast !== undefined) {
+      fields.push(`${key} = $${idx}${cast}`);
+      values.push(value);
+      idx++;
+    }
+  }
+
+  if (fields.length === 0) return queryRecurrenceById(userId, id);
+
+  values.push(id);
+  const result = await query<RecurrenceRow>(
+    `UPDATE schedule_recurrences SET ${fields.join(', ')} WHERE user_id = $1 AND id = $${idx}
+     RETURNING ${RECURRENCE_RETURNING}`,
+    values,
+  );
+  return result.rows[0] ?? null;
+};
+
 // ─── 카테고리 ──────────────────────────────────────────
 
 /**
@@ -261,6 +376,27 @@ export const updateCategory = async (
     values,
   );
   return result.rows[0] ?? null;
+};
+
+/**
+ * 카테고리를 지우면 하위 카테고리도 함께 지워지는데(parent_id CASCADE), 일정과 반복 규칙의
+ * category_id는 RESTRICT라 하나라도 쓰고 있으면 삭제가 실패한다. 삭제 전에 쓰는 수를 세어
+ * 화면에 이유를 알려 주려고 쓴다. 끝낸 반복 규칙도 센다.
+ */
+export const queryCategoryUsage = async (
+  userId: number,
+  id: number,
+): Promise<{ schedules: number; recurrences: number }> => {
+  const row = await queryOne<{ schedules: number; recurrences: number }>(
+    `WITH ids AS (
+       SELECT id FROM categories WHERE user_id = $1 AND (id = $2 OR parent_id = $2)
+     )
+     SELECT
+       (SELECT COUNT(*) FROM schedules WHERE category_id IN (SELECT id FROM ids))::int AS schedules,
+       (SELECT COUNT(*) FROM schedule_recurrences WHERE category_id IN (SELECT id FROM ids))::int AS recurrences`,
+    [userId, id],
+  );
+  return { schedules: row?.schedules ?? 0, recurrences: row?.recurrences ?? 0 };
 };
 
 export const deleteCategory = async (userId: number, id: number): Promise<boolean> => {

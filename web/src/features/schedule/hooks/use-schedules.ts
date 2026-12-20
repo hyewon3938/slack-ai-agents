@@ -1,14 +1,15 @@
 'use client';
 
 /** 캘린더 화면의 일정 조회·폴링과 생성·수정·삭제를 맡고, 날짜 이동·필터·내비게이션 훅을 묶어 돌려준다. */
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { ScheduleRow } from '@/features/schedule/lib/types';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import type { RecurrenceRow, ScheduleRow } from '@/features/schedule/lib/types';
 import type { DeleteReason } from '@/features/schedule/lib/delete-reasons';
 import type { CategoryRow } from '@/lib/types';
 import type { CalendarView } from '@/features/schedule/components/calendar-header';
 import { useCalendarNavigation } from '@/features/schedule/hooks/use-calendar-navigation';
 import { useScheduleFilters } from '@/features/schedule/hooks/use-schedule-filters';
 import { useScheduleMoves } from '@/features/schedule/hooks/use-schedule-moves';
+import { useRecurrenceActions } from '@/features/schedule/hooks/use-recurrence-actions';
 import { sendJson } from '@/lib/send-json';
 
 export function useSchedules(initialView?: CalendarView) {
@@ -16,6 +17,7 @@ export function useSchedules(initialView?: CalendarView) {
   const { range } = navigation;
   const [schedules, setSchedules] = useState<ScheduleRow[]>([]);
   const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [recurrences, setRecurrences] = useState<RecurrenceRow[]>([]);
   const [editingSchedule, setEditingSchedule] = useState<ScheduleRow | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   // 삭제 사유 모달 대상 일정 id — null이면 모달 닫힘 (#590)
@@ -26,9 +28,10 @@ export function useSchedules(initialView?: CalendarView) {
   const fetchData = useCallback(async () => {
     const { from, to } = range;
     try {
-      const [schedulesRes, categoriesRes] = await Promise.all([
+      const [schedulesRes, categoriesRes, recurrencesRes] = await Promise.all([
         fetch(`/api/schedules?from=${from}&to=${to}`),
         fetch('/api/categories'),
+        fetch('/api/schedule-recurrences'),
       ]);
 
       if (schedulesRes.status === 401 || categoriesRes.status === 401) {
@@ -42,6 +45,10 @@ export function useSchedules(initialView?: CalendarView) {
       if (categoriesRes.ok) {
         const data = (await categoriesRes.json()) as { data: CategoryRow[] };
         setCategories(data.data);
+      }
+      if (recurrencesRes.ok) {
+        const data = (await recurrencesRes.json()) as { data: RecurrenceRow[] };
+        setRecurrences(data.data);
       }
     } catch {
       // 네트워크 에러 무시
@@ -65,6 +72,11 @@ export function useSchedules(initialView?: CalendarView) {
 
   const filters = useScheduleFilters(schedules, categories);
   const moves = useScheduleMoves({ schedules, setSchedules, mutatingRef, fetchData });
+  const recurrenceActions = useRecurrenceActions({ editingSchedule, fetchData });
+  const recurrenceMap = useMemo(
+    () => new Map(recurrences.map((r) => [r.id, r])),
+    [recurrences],
+  );
 
   // CRUD
   const handleStatusChange = async (id: number, status: string) => {
@@ -183,6 +195,8 @@ export function useSchedules(initialView?: CalendarView) {
     dismissToast: moves.dismissToast,
     handleCreate,
     handleUpdate,
+    recurrenceMap,
+    ...recurrenceActions,
     handlePostpone: moves.handlePostpone,
     handleMoveToBacklog: moves.handleMoveToBacklog,
     deleteTarget,

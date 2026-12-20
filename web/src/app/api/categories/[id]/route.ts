@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { requireAuth } from '@/lib/auth';
 import { VALID_CATEGORY_TYPES } from '@/lib/types';
-import { updateCategory, deleteCategory } from '@/features/schedule/lib/queries';
+import {
+  updateCategory,
+  deleteCategory,
+  queryCategoryUsage,
+} from '@/features/schedule/lib/queries';
 import { parseRouteId, validateFields } from '@/lib/validation';
 
 export async function PATCH(
@@ -76,6 +80,25 @@ export async function DELETE(
   try {
     const id = parseRouteId((await params).id);
     if (id === null) return NextResponse.json({ error: '잘못된 ID' }, { status: 400 });
+
+    // 일정이나 반복 규칙이 쓰는 카테고리는 DB가 삭제를 막는다(RESTRICT). 500 대신 이유를 알려 준다.
+    const usage = await queryCategoryUsage(userId, id);
+    if (usage.recurrences > 0) {
+      return NextResponse.json(
+        {
+          error: `반복 일정 ${usage.recurrences}개가 이 카테고리를 쓰고 있어서 지울 수 없어. 반복 일정을 다른 카테고리로 바꾼 뒤 지워 줘.`,
+        },
+        { status: 409 },
+      );
+    }
+    if (usage.schedules > 0) {
+      return NextResponse.json(
+        {
+          error: `일정 ${usage.schedules}개가 이 카테고리를 쓰고 있어서 지울 수 없어. 일정의 카테고리를 바꾼 뒤 지워 줘.`,
+        },
+        { status: 409 },
+      );
+    }
 
     const deleted = await deleteCategory(userId, id);
     if (!deleted) {

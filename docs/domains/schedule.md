@@ -81,8 +81,12 @@ ORDER BY
 | GET | `/api/categories` | 카테고리 목록 조회 |
 | POST | `/api/categories` | 카테고리 생성 |
 | PATCH | `/api/categories/[id]` | 카테고리 수정 |
-| DELETE | `/api/categories/[id]` | 카테고리 삭제 |
+| DELETE | `/api/categories/[id]` | 카테고리 삭제 (일정이나 반복 규칙이 쓰고 있으면 409) |
 | PUT | `/api/categories/reorder` | 카테고리 순서 일괄 변경 |
+| GET | `/api/schedule-recurrences` | 반복 규칙 목록 (카드 반복 표시와 회차 수정 폼용) |
+| POST | `/api/schedule-recurrences` | 반복 규칙 생성 (회차는 DB 트리거가 생성) |
+| GET | `/api/schedule-recurrences/[id]` | 반복 규칙 하나 조회 |
+| PATCH | `/api/schedule-recurrences/[id]` | 반복 규칙 수정, 반복 끝내기와 다시 시작(`paused`) |
 
 ## 웹 컴포넌트 구조
 
@@ -99,7 +103,9 @@ features/schedule/
 │   ├── draggable-card.tsx      # 드래그 가능한 일정 카드
 │   ├── droppable-day.tsx       # 드롭 영역 (날짜 셀)
 │   ├── schedule-card.tsx       # 일정 카드 UI
-│   ├── schedule-form.tsx       # 일정 생성/수정 폼 (모달)
+│   ├── schedule-form.tsx       # 일정 생성/수정 폼 (모달), 반복 추가와 회차 수정 포함
+│   ├── recurrence-fields.tsx   # 반복 종류·요일 입력, 바꿀 범위 창, 반복 끝내기 창
+│   ├── recurrence-context.tsx  # 반복 규칙 목록 Provider와 반복 아이콘
 │   ├── delete-reason-modal.tsx # 삭제 사유 선택 모달 (삭제 확인 단일 지점)
 │   ├── move-toast.tsx          # 일정 이동·되돌리기 결과 토스트 (되돌리기 버튼 포함)
 │   ├── status-badge.tsx        # 상태 뱃지 컴포넌트
@@ -110,6 +116,7 @@ features/schedule/
 │   ├── use-calendar-navigation.ts # 보기 방식·기준 날짜·선택 날짜, 조회 범위 계산
 │   ├── use-schedule-filters.ts # 카테고리·상태 필터와 필터 적용 목록
 │   ├── use-schedule-moves.ts   # 날짜 이동, 되돌리기 기록, 결과 토스트
+│   ├── use-recurrence-actions.ts # 반복 규칙 만들기, 회차 저장 요청 결정, 반복 끝내기·다시 시작
 │   ├── use-backlog.ts          # 백로그(날짜 미지정) 일정 관리
 │   ├── use-backlog-list.ts     # 일간 뷰 옆 백로그 목록과 이 날로 지정
 │   └── use-undo-shortcut.ts    # Ctrl+Z / Cmd+Z 되돌리기 단축키
@@ -243,8 +250,12 @@ features/schedule/
 - **변경 기록**: 회차를 만들고 고치고 지우는 시스템 작업은 `schedule_changes`에 남기지 않는다. fill 함수가 `SET app.recurrence_sync = 'on'`으로 돌고, 두 기록 함수는 이 값이 `'on'`일 때 건너뛴다. 사용자가 회차를 옮기거나 지우면 다른 일정처럼 기록된다.
 - **밤 크론**: 봇 서버가 매일 00:10 KST에 `fill_all_schedule_recurrences()`를 불러 `generated_until` 다음 날부터 범위 끝까지 새 회차만 넣는다([scheduler.ts](../../src/cron/life/scheduler.ts)의 `RECURRENCE_FILL_CRON`). DB의 알림 슬롯과 따로 코드에 고정 등록했고, 실패하면 오류 로그만 남긴다.
 - **봇**: #life 에이전트는 회차를 다른 일정처럼 옮기고 끝내고 지울 수 있다. 규칙 표는 권한 목록에서 `NONE`이라 읽을 수도 없고, 규칙을 만들거나 바꾸는 요청은 웹 일정 화면으로 안내한다.
-- **카테고리**: 규칙이 쓰는 카테고리는 `ON DELETE RESTRICT`로 지울 수 없다. 웹은 지금 카테고리 삭제 실패로 보여 주고, 안내 문구는 반복 일정 화면 작업에서 다룬다.
-- **화면**: 반복 일정 폼과 카드 표시, 회차 하나 또는 이후 전체 고치기는 아직 없다. 지금은 규칙을 DB에서만 만들 수 있다.
+- **카테고리**: 규칙이 쓰는 카테고리는 `ON DELETE RESTRICT`로 지울 수 없다. 카테고리 삭제 API는 지우기 전에 그 카테고리를 쓰는 반복 규칙과 일정 수를 세어, 하나라도 있으면 몇 개가 쓰고 있는지 409로 알려 주고 웹은 그 문구를 그대로 띄운다.
+- **반복 만들기 화면**: 새 일정 폼에서 날짜를 고르면 `+ 반복 추가`가 보이고, 누르면 반복 종류 4가지와 매주 요일 버튼, 규칙 요약이 나온다([#708](https://github.com/hyewon3938/slack-ai-agents/issues/708)). 반복을 켜면 날짜 칸이 시작일이 되고 끝 날짜와 상태 칸은 숨긴다. 매달 반복은 시작일의 날짜를 매달 날짜로 쓴다. 시작일이 지난 날짜면 회차는 오늘부터 생긴다고 안내한다. 저장하면 `POST /api/schedule-recurrences`로 규칙만 만들고 회차는 DB 트리거가 만든다. 백로그 폼에서는 반복을 만들 수 없다.
+- **회차 표시**: 일정 카드는 배지 줄에 반복 아이콘과 규칙 글자(매주 월·수)를, 월간 칩은 제목 앞에 작은 아이콘을, 주간 막대는 오른쪽 끝에 아이콘을 보여 준다. 멈춘 규칙의 회차는 끝난 반복으로 표시한다. `use-schedules`가 일정과 함께 규칙 목록을 불러 `RecurrenceProvider`로 내려 준다.
+- **회차 고치기**: 회차 수정 폼 머리 줄에 규칙과 회차 날짜가 보이고, 반복 설정을 열어 규칙을 바꿀 수 있다. 제목, 카테고리, 시각, 메모, 중요 가운데 하나라도 바꾸면 이 일정만과 앞으로 모든 반복 중에 고르는 창이 뜨고, 날짜와 상태만 바꾸거나 끝난 반복의 회차를 고치면 묻지 않고 그 회차만 고친다. 보낼 요청은 `planOccurrenceSave`가 정한다. 이 일정만이면 일정 PATCH를 보내 손댄 회차가 되고, 앞으로 모든 반복이면 규칙 PATCH에 바꾼 열만 넣어 오늘 이후 손대지 않은 회차를 DB가 맞추게 한다. 편집 중인 회차가 이미 손댄 회차이거나 지난 날짜면 규칙을 바꿔도 그 회차는 그대로라서 일정 PATCH도 함께 보낸다. 이런 회차는 규칙과 값이 다를 수 있어서, 바꾸지 않은 열을 규칙에 보내지 않는다. 시각은 시작과 끝 중 하나만 바뀌어도 둘 다 보낸다.
+- **반복 끝내기와 다시 시작**: 회차 수정 폼 아래의 반복 끝내기는 규칙의 `paused`를 true로 바꾼다. 오늘 이후 손대지 않은 회차는 트리거가 지우고 지난 회차는 남는다. 끝난 반복의 회차를 열면 머리 줄의 다시 시작으로 `paused`를 false로 되돌린다. 규칙 행을 지우는 화면은 두지 않았다.
+- **회차 삭제와 미루기**: 회차를 지울 때는 삭제 사유 창 맨 위에 이 날짜 회차만 지운다는 안내를 보여 준다. 매일 반복 회차를 미루면 다른 일정처럼 하루 미루고, 다음 날 같은 제목의 회차가 2개가 되어도 그대로 둔다.
 
 ### 밀린 일 패널
 

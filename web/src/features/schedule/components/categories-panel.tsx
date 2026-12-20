@@ -38,9 +38,7 @@ export function CategoriesPanel() {
   const getChildren = (parentId: number) =>
     categories.filter((c) => c.parent_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-  );
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 5 } }));
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -184,6 +182,9 @@ export function CategoriesPanel() {
       const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
       if (res.ok) {
         await fetchCategories();
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        alert(data.error ?? '카테고리 삭제에 실패했어');
       }
     } catch {
       alert('카테고리 삭제에 실패했어');
@@ -242,7 +243,10 @@ export function CategoriesPanel() {
 
       <div className="mx-auto w-full max-w-3xl p-4">
         {/* 새 카테고리 추가 */}
-        <form onSubmit={handleCreate} className="mb-6 rounded-card border border-border bg-surface p-4">
+        <form
+          onSubmit={handleCreate}
+          className="mb-6 rounded-card border border-border bg-surface p-4"
+        >
           <h3 className="mb-3 text-sm font-semibold text-text">카테고리 추가</h3>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1">
@@ -255,7 +259,11 @@ export function CategoriesPanel() {
               />
             </div>
             <TypeSelector value={newType} onChange={setNewType} />
-            <ColorPicker value={newColor} onChange={setNewColor} previewLabel={newName.trim() || '카테고리'} />
+            <ColorPicker
+              value={newColor}
+              onChange={setNewColor}
+              previewLabel={newName.trim() || '카테고리'}
+            />
             <button
               type="submit"
               disabled={!newName.trim()}
@@ -356,8 +364,18 @@ export function CategoriesPanel() {
                       className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
                       aria-label="위로 이동"
                     >
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 15l7-7 7 7"
+                        />
                       </svg>
                     </button>
                     <button
@@ -366,8 +384,18 @@ export function CategoriesPanel() {
                       className="rounded p-0.5 text-text-muted transition hover:bg-surface-muted hover:text-text disabled:opacity-20"
                       aria-label="아래로 이동"
                     >
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M19 9l-7 7-7-7"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -382,7 +410,11 @@ export function CategoriesPanel() {
                         autoFocus
                       />
                       <TypeSelector value={editType} onChange={setEditType} />
-                      <ColorPicker value={editColor} onChange={setEditColor} previewLabel={editName.trim() || '카테고리'} />
+                      <ColorPicker
+                        value={editColor}
+                        onChange={setEditColor}
+                        previewLabel={editName.trim() || '카테고리'}
+                      />
                       <button
                         onClick={() => handleUpdate(cat.id)}
                         className="rounded-control bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:opacity-90 disabled:opacity-45"
