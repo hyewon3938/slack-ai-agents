@@ -94,6 +94,8 @@ export const TABLE_PERMISSIONS: Readonly<Record<string, TableAccess>> = {
   /** 확인 카드가 실행할 SQL을 담으므로 도구 SQL로는 읽거나 바꿀 수 없어야 한다 */
   pending_modify: NONE,
   slack_user_mappings: NONE,
+  /** 반복 일정 규칙: 웹에서만 바꾼다. 회차는 schedules 행이라 에이전트는 회차만 옮기고 지운다 (#698 ADR-0073) */
+  schedule_recurrences: NONE,
   // 뷰
   pattern_summary: NONE,
   saju_influence_summary: NONE,

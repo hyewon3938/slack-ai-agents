@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-마이그레이션 파일 112개를 파일 이름 순서로 적용해 계산한 결과이고 테이블은 49개, 뷰는 3개다. 운영 DB를 조회한 값은 아니다.
+마이그레이션 파일 113개를 파일 이름 순서로 적용해 계산한 결과이고 테이블은 50개, 뷰는 3개다. 운영 DB를 조회한 값은 아니다.
 쓰는 파일에는 SQL 문자열에서 FROM, JOIN, INTO, UPDATE, TABLE 바로 뒤에 테이블 이름이 나오는 소스 파일을 적었고 테스트 파일은 뺐다.
 
 ## 테이블
@@ -710,10 +710,36 @@
 | `delete_reason_category` | `TEXT` |  |  |  |
 | `delete_reason_text` | `TEXT` |  |  |  |
 
+### `schedule_recurrences`
+
+- 만든 마이그레이션: `112_schedule_recurrences.sql`
+- 봇에서 쓰는 파일: 찾지 못함
+- 웹에서 쓰는 파일: 찾지 못함
+
+| 컬럼 | 타입 | NOT NULL | 기본값 | PK |
+| --- | --- | --- | --- | --- |
+| `id` | `SERIAL` | O |  | O |
+| `user_id` | `INTEGER` | O |  |  |
+| `title` | `TEXT` | O |  |  |
+| `category_id` | `INTEGER` |  |  |  |
+| `memo` | `TEXT` |  |  |  |
+| `important` | `BOOLEAN` | O | `false` |  |
+| `start_time` | `TIME` |  |  |  |
+| `end_time` | `TIME` |  |  |  |
+| `kind` | `TEXT` | O |  |  |
+| `weekdays` | `SMALLINT[]` |  |  |  |
+| `month_day` | `SMALLINT` |  |  |  |
+| `start_date` | `DATE` | O |  |  |
+| `paused` | `BOOLEAN` | O | `false` |  |
+| `skip_dates` | `DATE[]` | O | `'{}'` |  |
+| `generated_until` | `DATE` |  |  |  |
+| `created_at` | `TIMESTAMPTZ` | O | `now()` |  |
+| `updated_at` | `TIMESTAMPTZ` | O | `now()` |  |
+
 ### `schedules`
 
 - 만든 마이그레이션: `001_initial_schema.sql`
-- 바꾼 마이그레이션: `003_schedule_important.sql`, `016_multi_user.sql`, `026_subcategories.sql`, `027_schedule_updated_at.sql`, `111_schedule_times.sql`
+- 바꾼 마이그레이션: `003_schedule_important.sql`, `016_multi_user.sql`, `026_subcategories.sql`, `027_schedule_updated_at.sql`, `111_schedule_times.sql`, `112_schedule_recurrences.sql`
 - 봇에서 쓰는 파일: `src/agents/life/prompt-sections.ts`, `src/cron/weekly-report/aggregate-schedule.ts`, `src/shared/insights/schedule.ts`, `src/shared/life/context-sections.ts`, `src/shared/life/queries-schedule.ts`
 - 웹에서 쓰는 파일: `web/src/features/schedule/lib/queries.ts`
 
@@ -733,6 +759,9 @@
 | `updated_at` | `TIMESTAMPTZ` |  | `now()` |  |
 | `start_time` | `TIME` |  |  |  |
 | `end_time` | `TIME` |  |  |  |
+| `recurrence_id` | `INTEGER` |  |  |  |
+| `occurrence_date` | `DATE` |  |  |  |
+| `occurrence_touched` | `BOOLEAN` | O | `false` |  |
 
 ### `seed_daily_activations`
 
@@ -947,7 +976,7 @@
 
 ### `schedule_fate`
 
-- 정의한 마이그레이션: `106_schedule_delete_reason.sql`
+- 정의한 마이그레이션: `112_schedule_recurrences.sql`
 - 봇에서 쓰는 파일: 찾지 못함
 - 웹에서 쓰는 파일: 찾지 못함
 

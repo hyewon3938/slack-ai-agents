@@ -32,6 +32,7 @@
 | --- | --- | --- |
 | `src/cron/life/scheduler.ts` | `CronScheduler.loadAndSchedule` | `cronExpr` |
 | `src/cron/life/scheduler.ts` | `CronScheduler.startReminderChecker` | `'* * * * *'` |
+| `src/cron/life/scheduler.ts` | `CronScheduler.startRecurrenceFiller` | `RECURRENCE_FILL_CRON = '10 0 * * *'` |
 | `src/ops/uptime-heartbeat.ts` | `startUptimeHeartbeat` | `HEARTBEAT_CRON = '*/5 * * * *'` |
 
 ## Vercel 크론

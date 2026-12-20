@@ -232,7 +232,19 @@ features/schedule/
 
 ### 반복 일정
 
-> TODO(`/build`): 구현 후 본문 채우기
+매일, 평일, 매주 정한 요일, 매달 정한 날에 하는 일을 규칙 하나로 저장하고, 회차는 평범한 `schedules` 행으로 미리 만들어 둔다([#698](https://github.com/hyewon3938/slack-ai-agents/issues/698), [ADR-0073](../adr/0073-schedule-recurrence-occurrences.md)). 회차를 만드는 범위는 KST 오늘이 속한 달의 다음 달 말일까지다.
+
+- **저장**: 마이그레이션 112가 규칙 표 `schedule_recurrences`를 만든다. 제목, 카테고리, 메모, 중요, 시작·끝 시각 같은 일정 내용과 함께 `kind`(daily, weekdays, weekly, monthly), 요일 목록 `weekdays`(0=일), 매달 날짜 `month_day`, 시작일, 멈춤 여부, 다시 만들지 않을 날짜 `skip_dates`, 회차를 만든 마지막 날 `generated_until`을 둔다. 매달 31일처럼 그 달에 없는 날은 말일에 만든다.
+- **회차 표시**: `schedules`에 `recurrence_id`, `occurrence_date`, `occurrence_touched` 열을 더했다. 회차가 아닌 일정은 NULL, NULL, false이고, `(recurrence_id, occurrence_date)` 부분 유니크 인덱스로 같은 날 회차가 두 번 생기지 않게 했다. 회차를 만드는 INSERT는 `ON CONFLICT DO NOTHING`이라 다시 돌려도 결과가 같다.
+- **생성과 수정**: 규칙을 만들거나 규칙 열을 바꾸면 트리거가 `fill_schedule_recurrence(id, true)`를 부른다. 오늘부터 범위 끝까지 규칙에서 빠진 날짜의 회차는 지우고, 남는 회차는 id를 유지한 채 새 내용으로 고치고, 빈 날짜에는 회차를 넣는다. 사용자가 손댄 회차는 그대로 둔다. 멈춘 규칙은 손대지 않은 미래 회차를 지우고 새로 만들지 않는다.
+- **손댄 회차**: 회차의 제목, 날짜, 끝 날짜, 상태, 카테고리, 메모, 중요, 시작·끝 시각 가운데 하나라도 바꾸면 `guard_schedule_occurrence` 트리거가 `occurrence_touched`를 true로 바꾼다. 같은 트리거가 회차 열 3개를 직접 넣거나 바꾸는 문장을 오류로 막는다.
+- **회차 삭제**: 회차를 지우면 `skip_deleted_schedule_occurrence` 트리거가 그 날짜를 규칙의 `skip_dates`에 넣어 다시 만들지 않는다. 오늘 이후 날짜만 넣고, 지난 날짜는 다음 생성 때 정리한다. 봇 역할에는 규칙 표 권한이 없어서 이 트리거는 SECURITY DEFINER로 돈다.
+- **규칙 삭제**: 규칙을 지우면 손대지 않은 미래 회차는 함께 지우고, 지난 회차와 손댄 회차는 회차 열을 비워 일반 일정으로 남긴다.
+- **변경 기록**: 회차를 만들고 고치고 지우는 시스템 작업은 `schedule_changes`에 남기지 않는다. fill 함수가 `SET app.recurrence_sync = 'on'`으로 돌고, 두 기록 함수는 이 값이 `'on'`일 때 건너뛴다. 사용자가 회차를 옮기거나 지우면 다른 일정처럼 기록된다.
+- **밤 크론**: 봇 서버가 매일 00:10 KST에 `fill_all_schedule_recurrences()`를 불러 `generated_until` 다음 날부터 범위 끝까지 새 회차만 넣는다([scheduler.ts](../../src/cron/life/scheduler.ts)의 `RECURRENCE_FILL_CRON`). DB의 알림 슬롯과 따로 코드에 고정 등록했고, 실패하면 오류 로그만 남긴다.
+- **봇**: #life 에이전트는 회차를 다른 일정처럼 옮기고 끝내고 지울 수 있다. 규칙 표는 권한 목록에서 `NONE`이라 읽을 수도 없고, 규칙을 만들거나 바꾸는 요청은 웹 일정 화면으로 안내한다.
+- **카테고리**: 규칙이 쓰는 카테고리는 `ON DELETE RESTRICT`로 지울 수 없다. 웹은 지금 카테고리 삭제 실패로 보여 주고, 안내 문구는 반복 일정 화면 작업에서 다룬다.
+- **화면**: 반복 일정 폼과 카드 표시, 회차 하나 또는 이후 전체 고치기는 아직 없다. 지금은 규칙을 DB에서만 만들 수 있다.
 
 ### 밀린 일 패널
 
@@ -246,7 +258,7 @@ features/schedule/
 
 - **채널**: #life
 - **에이전트**: life 에이전트가 일정 CRUD 처리 (SQL 도구 기반)
-  - SQL 도구는 전용 DB 역할로 실행된다. `schedules`는 조회·추가·수정·삭제를 할 수 있고, `schedule_changes`는 트리거가 남기는 이력 추가와 삭제 사유 컬럼(`delete_reason_category`, `delete_reason_text`) 수정만 할 수 있다. 권한 목록은 `src/shared/sql-tools/table-permissions.ts`에 있다.
+  - SQL 도구는 전용 DB 역할로 실행된다. `schedules`는 조회·추가·수정·삭제를 할 수 있고, 반복 규칙 표 `schedule_recurrences`는 권한이 없으며, `schedule_changes`는 트리거가 남기는 이력 추가와 삭제 사유 컬럼(`delete_reason_category`, `delete_reason_text`) 수정만 할 수 있다. 권한 목록은 `src/shared/sql-tools/table-permissions.ts`에 있다.
 - **크론**: 09:05 오늘 일정 알림 + 어제 리뷰
 - **일정 표시 포맷** (Slack mrkdwn):
   - 카테고리별 그룹화, event 타입은 접두어 표시, task 타입은 상태 표시
@@ -267,8 +279,9 @@ features/schedule/
 | 트리거 | 계기 | 기록 |
 |--------|------|------|
 | `record_schedule_date_change` | `AFTER UPDATE OF date` + `WHEN (OLD.date IS DISTINCT FROM NEW.date AND NEW.user_id IS NOT NULL)` | `change_type='date_changed'`, `before/after_value = {date}`, 생성시각 스냅샷 |
-| `record_schedule_deletion` | `AFTER DELETE` + `WHEN (OLD.user_id IS NOT NULL)` | `change_type='deleted'` tombstone, `before_value = {date, status, category_id}` |
+| `record_schedule_deletion` | `AFTER DELETE` + `WHEN (OLD.user_id IS NOT NULL)` | `change_type='deleted'` tombstone, `before_value = {date, status, category_id, recurrence_id}` |
 
+- 반복 일정 회차를 만들고 지우는 시스템 작업은 두 함수 모두 기록하지 않는다. fill 함수가 `app.recurrence_sync`를 `'on'`으로 켜고 돌 때 건너뛰고, 사용자가 회차를 옮기거나 지운 것은 그대로 기록한다(마이그레이션 112, ADR-0073).
 - `NEW.user_id IS NOT NULL` 가드: `schedules.user_id`가 nullable(016)이라 NOT NULL 컬럼 INSERT 실패로 본 UPDATE·DELETE까지 중단되는 사고 방지.
 - `AFTER UPDATE OF date` 한정 — date 외 컬럼 UPDATE에는 트리거가 안 걸린다(`updated_at` 트리거와 공존, 실행 순서 무관).
 - **웹 앱 수동 기록 제거**: `updateSchedule`의 `recordScheduleChanges`와 audit 전용 before 선조회를 삭제([web/.../queries.ts](../../web/src/features/schedule/lib/queries.ts)). 기록 주체가 트리거로 이관됐음을 코드 주석으로 명시. 배포 원자성 — 마이그레이션(트리거 생성)과 웹 코드 제거가 같은 배포로 도착, 이중 기록 구간은 순변위 계산에서 `(first, last)` 동일값 반복이라 결과 불변(무해).
@@ -282,7 +295,7 @@ features/schedule/
 
 ### `schedule_fate` view — 생성일 코호트 추적 기반 (#574 선행)
 
-살아있는 일정 + 삭제 일정(tombstone) 합집합으로 일정 단위 궤적(생성일 코호트·카테고리·순미룸 일수·최종 상태/삭제)을 낸다. 한 번도 안 옮긴 채 완료된 일정도 포함해 생존 편향을 막는다. 가설·검증 레이어는 [#574](https://github.com/hyewon3938/slack-ai-agents/issues/574)에서 설계하고, 그 전에도 ad-hoc·주간 리뷰에서 소비 가능. 순변위 의미론·측정 정밀화 상세는 insight 도메인 [§42](insight.md) 참조. 마이그레이션 106부터 view 말미에 `delete_reason_category` 노출(살아있는 일정은 NULL) — 아래 삭제 사유 섹션 참조.
+살아있는 일정 + 삭제 일정(tombstone) 합집합으로 일정 단위 궤적(생성일 코호트·카테고리·순미룸 일수·최종 상태/삭제)을 낸다. 한 번도 안 옮긴 채 완료된 일정도 포함해 생존 편향을 막는다. 가설·검증 레이어는 [#574](https://github.com/hyewon3938/slack-ai-agents/issues/574)에서 설계하고, 그 전에도 ad-hoc·주간 리뷰에서 소비 가능. 순변위 의미론·측정 정밀화 상세는 insight 도메인 [§42](insight.md) 참조. 마이그레이션 106부터 view 말미에 `delete_reason_category` 노출(살아있는 일정은 NULL) — 아래 삭제 사유 섹션 참조. 마이그레이션 112부터 맨 끝에 `is_recurring` 열을 더해 반복 일정 회차를 나눠 볼 수 있다. 회차는 규칙을 만든 날과 밤 크론이 돈 날에 몰려 생기므로 생성일 코호트를 볼 때 이 열로 나눈다.
 
 ### 삭제 사유 수집 (#590, ADR-0060)
 
