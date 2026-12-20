@@ -7,7 +7,6 @@ import {
   COLOR_SCHEME_ATTR,
   DARK_MEDIA_QUERY,
   THEME_CHOICES,
-  THEME_COLOR,
   THEME_LABEL,
   THEME_STORAGE_KEY,
   parseThemeChoice,
@@ -15,6 +14,7 @@ import {
   type ColorScheme,
   type ThemeChoice,
 } from '@/lib/theme';
+import { statusBar } from '@/lib/status-bar';
 
 // ─── 고른 값 (localStorage) ────────────────────────────────
 
@@ -74,13 +74,14 @@ export function useColorScheme(): ColorScheme {
 /**
  * 주소창 색을 지금 화면의 surface 색으로 맞춘다.
  * followsTheme가 false인 화면(다크를 켜지 않은 섹션)은 라이트 색을 쓴다.
+ * 모달이 열려 있는 동안은 status-bar 상태가 어둠막을 덮은 색을 유지한다.
  */
 export function useThemeColorSync(followsTheme: boolean) {
   const scheme = useColorScheme();
-  const color = THEME_COLOR[followsTheme ? scheme : 'light'];
+  const base = followsTheme ? scheme : 'light';
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
-  }, [color]);
+    statusBar.setScheme(base);
+  }, [base]);
 }
 
 // ─── 화면 조각 ──────────────────────────────────────────

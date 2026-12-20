@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 217개, 24743줄이고 테스트 파일은 66개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 219개, 24905줄이고 테스트 파일은 67개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -465,15 +465,16 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
 | `app-shell.tsx` | 401 |  | function: `AppShell` |
-| `bottom-sheet.tsx` | 52 |  | function: `BottomSheet` |
+| `bottom-sheet.tsx` | 55 |  | function: `BottomSheet` |
 | `button.tsx` | 37 |  | const: `Button` |
 | `color-picker.tsx` | 252 |  | function: `ColorPicker` |
 | `icons.tsx` | 289 | SVG 아이콘 컴포넌트 모음. | function: `CalendarIcon`, `WalletIcon`, `ArrowRightStartOnRectangleIcon`, `PlusIcon`, `TrashIcon`, `PencilIcon`, `ChevronLeftIcon`, `ChevronRightIcon`, `ChevronDownIcon`, `FunnelIcon`, `XMarkIcon`, `BanknotesIcon`, `ArrowTrendingDownIcon`, `ClockIcon`, `CheckCircleIcon`, `Bars3Icon`, `SunIcon`, `MoonIcon`, `ComputerDesktopIcon`, `CheckIcon`, `QueueListIcon`, `TagIcon`, `Cog6ToothIcon`, `SidebarIcon` |
 | `input.tsx` | 39 |  | const: `Input`, `Select` |
-| `modal.tsx` | 83 |  | function: `Modal` |
+| `modal.tsx` | 85 |  | function: `Modal` |
 | `skeleton.tsx` | 37 |  | function: `Skeleton`, `TabsSkeleton`, `CardSkeleton`, `ListSkeleton` |
+| `status-bar-dim.tsx` | 59 |  | function: `StatusBarDim` |
 | `tabs.tsx` | 93 |  | function: `LinkTopTabs`, `LinkPillTabs`, `PillTabs` |
-| `theme-choice.tsx` | 239 |  | function: `setThemeChoice`, `useThemeChoice`, `useColorScheme`, `useThemeColorSync`, `ThemeChoiceIcon`, `ThemeSegment`, `ThemeMenuButton` |
+| `theme-choice.tsx` | 240 |  | function: `setThemeChoice`, `useThemeChoice`, `useColorScheme`, `useThemeColorSync`, `ThemeChoiceIcon`, `ThemeSegment`, `ThemeMenuButton` |
 
 ## `web/src/features/budget/components`
 
@@ -486,15 +487,15 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `category-limit-item.tsx` | 96 |  | function: `CategoryLimitItem` |
 | `category-limit-tracker.tsx` | 94 |  | function: `CategoryLimitTracker` |
 | `daily-budget-log.tsx` | 156 |  | function: `DailyBudgetLogView` |
-| `expense-edit-modal.tsx` | 280 |  | function: `ExpenseEditModal` |
+| `expense-edit-modal.tsx` | 282 |  | function: `ExpenseEditModal` |
 | `expense-form.tsx` | 408 |  | function: `ExpenseForm` |
 | `expense-list.tsx` | 275 |  | function: `ExpenseList`<br>type: `TypeFilter` |
 | `fixed-cost-add-form.tsx` | 139 |  | function: `FixedCostAddForm` |
 | `fixed-cost-item.tsx` | 154 |  | function: `FixedCostItem` |
-| `income-edit-modal.tsx` | 181 |  | function: `IncomeEditModal` |
+| `income-edit-modal.tsx` | 183 |  | function: `IncomeEditModal` |
 | `month-navigator.tsx` | 59 |  | function: `MonthNavigator` |
 | `month-summary.tsx` | 294 |  | function: `MonthSummaryCard` |
-| `planned-expense-edit-modal.tsx` | 198 |  | function: `PlannedExpenseEditModal` |
+| `planned-expense-edit-modal.tsx` | 200 |  | function: `PlannedExpenseEditModal` |
 | `planned-expense-list.tsx` | 222 |  | function: `PlannedExpenseList` |
 | `runway-card.tsx` | 243 |  | function: `RunwayCard` |
 | `target-date-card.tsx` | 196 |  | function: `TargetDateCard` |
@@ -722,9 +723,10 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `sections.ts` | 92 | 대시보드 섹션 설정. | function: `isUnderPath`, `getEnabledSections`, `findSection`, `followsSystemTheme`<br>const: `SECTIONS`<br>type: `SectionId`, `NavIconName`, `SectionPage`, `Section` |
 | `send-json.ts` | 12 |  | function: `sendJson` |
 | `slack.ts` | 83 | Slack Web API 클라이언트 — 웹에서 알림용 메시지 전송 | function: `postSlackMessage`, `notifyNewSignup` |
-| `theme.ts` | 49 | 화면 테마 선택. | function: `parseThemeChoice`, `resolveColorScheme`, `themeChoiceNote`<br>const: `THEME_CHOICES`, `THEME_STORAGE_KEY`, `COLOR_SCHEME_ATTR`, `DARK_MEDIA_QUERY`, `THEME_LABEL`, `THEME_COLOR`, `THEME_INIT_SCRIPT`<br>type: `ThemeChoice`, `ColorScheme` |
+| `status-bar.ts` | 71 | 주소창·상태 표시줄 색 상태. | function: `statusBarColor`, `createStatusBarStore`<br>const: `statusBar`<br>type: `StatusBarStore` |
+| `theme.ts` | 69 | 화면 테마 선택. | function: `dimHexColor`, `parseThemeChoice`, `resolveColorScheme`, `themeChoiceNote`<br>const: `THEME_CHOICES`, `THEME_STORAGE_KEY`, `COLOR_SCHEME_ATTR`, `DARK_MEDIA_QUERY`, `THEME_LABEL`, `THEME_COLOR`, `OVERLAY_ALPHA`, `THEME_COLOR_DIMMED`, `THEME_INIT_SCRIPT`<br>type: `ThemeChoice`, `ColorScheme` |
 | `types.ts` | 91 |  | function: `hexToHsl`, `getCategoryVars`, `colorToHex`, `formatAmount`<br>const: `CATEGORY_TYPES`, `VALID_CATEGORY_TYPES`, `PRESET_COLORS`<br>type: `CategoryType`, `CategoryRow` |
 | `users.ts` | 84 |  | function: `findUserByKakaoId`, `listAllUserIds`, `getUserCount`, `findOrCreateUser`<br>type: `UserRow` |
 | `validation.ts` | 58 |  | function: `validateStringLength`, `parseRouteId`, `isPositiveId`, `isISODate`, `validateFields`<br>const: `MAX_LENGTHS` |
 
-테스트 파일 6개
+테스트 파일 7개

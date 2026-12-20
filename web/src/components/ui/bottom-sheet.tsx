@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { StatusBarDim } from '@/components/ui/status-bar-dim';
 
 interface BottomSheetProps {
   open: boolean;
@@ -47,6 +48,8 @@ export function BottomSheet({ open, onClose, children }: BottomSheetProps) {
         </div>
         {children}
       </div>
+      {/* 열리는 애니메이션을 시작할 때 상단 막대도 어둡게 하고, 닫기 시작하면 바로 되돌린다 */}
+      {animating && <StatusBarDim />}
     </div>
   );
 }
