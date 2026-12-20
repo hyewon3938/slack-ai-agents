@@ -26,6 +26,26 @@ export const THEME_COLOR: Record<ColorScheme, string> = {
   dark: '#17171a',
 };
 
+/** 모달 어둠막 불투명도. globals.css의 라이트·다크 --overlay 값과 맞춘다(테스트가 확인한다) */
+export const OVERLAY_ALPHA: Record<ColorScheme, number> = {
+  light: 0.36,
+  dark: 0.6,
+};
+
+/** #rrggbb 색 위에 불투명도 alpha인 검은 막을 덮었을 때 보이는 색 */
+export function dimHexColor(hex: string, alpha: number): string {
+  const channels = hex.replace('#', '').match(/.{2}/g) ?? [];
+  return `#${channels
+    .map((channel) => Math.round(parseInt(channel, 16) * (1 - alpha)).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** 모달이나 바텀시트가 열려 있을 때 주소창·상태 표시줄 색. surface 위에 어둠막을 덮은 색이다 */
+export const THEME_COLOR_DIMMED: Record<ColorScheme, string> = {
+  light: dimHexColor(THEME_COLOR.light, OVERLAY_ALPHA.light),
+  dark: dimHexColor(THEME_COLOR.dark, OVERLAY_ALPHA.dark),
+};
+
 export function parseThemeChoice(stored: string | null): ThemeChoice {
   return stored === 'light' || stored === 'dark' ? stored : 'system';
 }

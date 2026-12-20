@@ -7,6 +7,7 @@ import { formatAmount } from '@/lib/types';
 import { XMarkIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { StatusBarDim } from '@/components/ui/status-bar-dim';
 
 interface PlannedExpenseEditModalProps {
   item: PlannedExpenseRow;
@@ -89,6 +90,7 @@ export function PlannedExpenseEditModal({ item, yearMonth, onSave, onDelete, onC
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
       onClick={handleBackdropClick}
     >
+      <StatusBarDim />
       <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-lg">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
