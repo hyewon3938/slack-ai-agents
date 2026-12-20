@@ -714,7 +714,7 @@
 
 - 만든 마이그레이션: `112_schedule_recurrences.sql`
 - 봇에서 쓰는 파일: 찾지 못함
-- 웹에서 쓰는 파일: 찾지 못함
+- 웹에서 쓰는 파일: `web/src/features/schedule/lib/queries.ts`
 
 | 컬럼 | 타입 | NOT NULL | 기본값 | PK |
 | --- | --- | --- | --- | --- |

@@ -29,6 +29,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Modal } from '@/components/ui/modal';
 import { ScheduleForm } from '@/features/schedule/components/schedule-form';
 import { DeleteReasonModal } from '@/features/schedule/components/delete-reason-modal';
+import { RecurrenceProvider } from '@/features/schedule/components/recurrence-context';
 import type { CalendarView } from '@/features/schedule/components/calendar-header';
 
 interface HeaderTitle {
@@ -132,6 +133,11 @@ function CalendarContent() {
     dismissToast,
     handleCreate,
     handleUpdate,
+    recurrenceMap,
+    createRecurrence,
+    submitOccurrence,
+    endRecurrence,
+    resumeRecurrence,
     handlePostpone,
     handleMoveToBacklog,
     deleteTarget,
@@ -211,8 +217,16 @@ function CalendarContent() {
     );
   }
 
+  const deletingOccurrence =
+    deleteTarget !== null &&
+    schedules.some((s) => s.id === deleteTarget && s.recurrence_id != null);
+  const editingRecurrence =
+    editingSchedule?.recurrence_id != null
+      ? (recurrenceMap.get(editingSchedule.recurrence_id) ?? null)
+      : null;
+
   return (
-    <>
+    <RecurrenceProvider value={recurrenceMap}>
       <CalendarHeader
         view={view}
         onViewChange={handleViewChange}
@@ -330,6 +344,8 @@ function CalendarContent() {
           categories={categories}
           defaultDate={selectedDate ?? format(currentDate, 'yyyy-MM-dd')}
           onSubmit={handleCreate}
+          canRepeat
+          onCreateRecurrence={createRecurrence}
           onClose={() => setShowCreateModal(false)}
           onDirtyChange={setFormDirty}
         />
@@ -347,6 +363,10 @@ function CalendarContent() {
             schedule={editingSchedule}
             categories={categories}
             onSubmit={handleUpdate}
+            recurrence={editingRecurrence}
+            onSubmitOccurrence={submitOccurrence}
+            onEndRecurrence={endRecurrence}
+            onResumeRecurrence={resumeRecurrence}
             onDelete={() => requestDelete(editingSchedule.id)}
             onClose={() => setEditingSchedule(null)}
             onDirtyChange={setFormDirty}
@@ -359,9 +379,10 @@ function CalendarContent() {
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
+        isOccurrence={deletingOccurrence}
       />
 
       <MoveToast toast={toast} onUndo={undoLastMove} onDismiss={dismissToast} />
-    </>
+    </RecurrenceProvider>
   );
 }

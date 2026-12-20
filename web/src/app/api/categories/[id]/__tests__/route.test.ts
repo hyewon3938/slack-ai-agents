@@ -11,10 +11,15 @@ vi.mock('next/cache', () => ({
 vi.mock('@/features/schedule/lib/queries', () => ({
   updateCategory: vi.fn(),
   deleteCategory: vi.fn(),
+  queryCategoryUsage: vi.fn(),
 }));
 
 import { requireAuth } from '@/lib/auth';
-import { updateCategory, deleteCategory } from '@/features/schedule/lib/queries';
+import {
+  updateCategory,
+  deleteCategory,
+  queryCategoryUsage,
+} from '@/features/schedule/lib/queries';
 import type { CategoryRow } from '@/lib/types';
 import { DELETE, PATCH } from '../route';
 import { idParams, jsonRequest } from '@/app/api/__tests__/route-helpers';
@@ -40,6 +45,7 @@ beforeEach(() => {
   vi.mocked(requireAuth).mockResolvedValue(USER_ID);
   vi.mocked(updateCategory).mockResolvedValue(UPDATED);
   vi.mocked(deleteCategory).mockResolvedValue(true);
+  vi.mocked(queryCategoryUsage).mockResolvedValue({ schedules: 0, recurrences: 0 });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -115,5 +121,23 @@ describe('DELETE /api/categories/[id]', () => {
 
     expect(deleteCategory).toHaveBeenCalledWith(USER_ID, 3);
     expect(await res.json()).toEqual({ data: { id: 3 } });
+  });
+
+  it('반복 일정이 쓰는 카테고리는 409이고 지우지 않는다', async () => {
+    vi.mocked(queryCategoryUsage).mockResolvedValue({ schedules: 5, recurrences: 2 });
+    const res = await DELETE(jsonRequest('DELETE', PATH), idParams('3'));
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain('반복 일정 2개');
+    expect(deleteCategory).not.toHaveBeenCalled();
+  });
+
+  it('일정이 쓰는 카테고리는 409이고 지우지 않는다', async () => {
+    vi.mocked(queryCategoryUsage).mockResolvedValue({ schedules: 4, recurrences: 0 });
+    const res = await DELETE(jsonRequest('DELETE', PATH), idParams('3'));
+
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toContain('일정 4개');
+    expect(deleteCategory).not.toHaveBeenCalled();
   });
 });

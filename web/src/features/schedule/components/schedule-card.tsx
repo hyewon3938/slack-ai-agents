@@ -1,7 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { NEXT_STATUS, formatScheduleTime, isMultiDaySchedule } from '@/features/schedule/lib/types';
+import {
+  NEXT_STATUS,
+  formatRecurrence,
+  formatScheduleTime,
+  isMultiDaySchedule,
+} from '@/features/schedule/lib/types';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
 import { getCategoryVars } from '@/lib/types';
@@ -9,6 +14,7 @@ import { getTodayISO } from '@/lib/kst';
 import { StatusBadge } from './status-badge';
 import { CategoryBadge } from './category-badge';
 import { STATUS_BG } from './status-bg';
+import { RepeatIcon, useScheduleRecurrence } from './recurrence-context';
 
 interface ScheduleCardProps {
   schedule: ScheduleRow;
@@ -69,6 +75,16 @@ export function ScheduleCard({
   action,
 }: ScheduleCardProps) {
   const [memoExpanded, setMemoExpanded] = useState(false);
+  const recurrence = useScheduleRecurrence(schedule);
+  const isOccurrence = schedule.recurrence_id != null;
+  // 규칙을 아직 못 받았으면 글자 없이 반복이라고만 쓴다
+  const recurrenceLabel = !isOccurrence
+    ? null
+    : recurrence?.paused
+      ? '끝난 반복'
+      : recurrence
+        ? formatRecurrence(recurrence)
+        : '반복';
   const cat =
     schedule.category_id != null ? categories.find((c) => c.id === schedule.category_id) : null;
   const parentCat = cat?.parent_id != null ? categories.find((c) => c.id === cat.parent_id) : null;
@@ -113,7 +129,11 @@ export function ScheduleCard({
             : `h-full gap-[5px] rounded-[6px] leading-[1.3] ${large ? 'min-h-8 px-2.5 py-1.5 text-[13px]' : 'min-h-6 px-2 py-1 text-xs'}`
         } ${isDone ? 'opacity-55' : ''}`}
       >
-        <CalendarIcon className={compact ? 'h-[11px] w-[11px] max-md:hidden' : 'h-3 w-3'} />
+        {compact && isOccurrence ? (
+          <RepeatIcon className="h-[11px] w-[11px] opacity-80 max-md:hidden" />
+        ) : (
+          <CalendarIcon className={compact ? 'h-[11px] w-[11px] max-md:hidden' : 'h-3 w-3'} />
+        )}
         {star}
         {compact
           ? chipTime
@@ -121,6 +141,11 @@ export function ScheduleCard({
               <span className="shrink-0 font-semibold tabular-nums opacity-85">{timeLabel}</span>
             )}
         <span className={`truncate ${isDone ? 'line-through' : ''}`}>{schedule.title}</span>
+        {!compact && isOccurrence && (
+          <span className="ml-auto flex shrink-0 opacity-80" title={recurrenceLabel ?? undefined}>
+            <RepeatIcon className={large ? 'h-3.5 w-3.5' : 'h-3 w-3'} />
+          </span>
+        )}
       </div>
     );
   }
@@ -147,6 +172,7 @@ export function ScheduleCard({
           )}
         </button>
         {schedule.important && <span className="text-[10px] text-star">★</span>}
+        {isOccurrence && <RepeatIcon className="h-[11px] w-[11px] opacity-80 max-md:hidden" />}
         {chipTime}
         <span className={`truncate ${isDone ? 'line-through' : ''}`}>{schedule.title}</span>
       </div>
@@ -217,6 +243,12 @@ export function ScheduleCard({
                   schedule.start_time,
                   schedule.end_time,
                 )}
+              </span>
+            )}
+            {recurrenceLabel && (
+              <span className="inline-flex items-center gap-[3px] text-[11.5px] whitespace-nowrap text-text-subtle">
+                <RepeatIcon className="h-[11px] w-[11px]" />
+                {recurrenceLabel}
               </span>
             )}
           </div>

@@ -14,7 +14,152 @@ export interface ScheduleRow {
   start_time: string | null;
   /** 끝 시각 HH:MM. start_time이 있을 때만. 여러 날 일정이면 끝 날의 시각 (#697) */
   end_time: string | null;
+  /** 반복 규칙에서 만든 회차면 규칙 id (#698). 일반 일정과 규칙이 지워진 회차는 null */
+  recurrence_id?: number | null;
+  /** 회차가 나온 규칙상 날짜. 회차를 다른 날로 옮겨도 그대로 둔다 */
+  occurrence_date?: string | null;
+  /** 사용자가 회차 내용을 따로 고쳤는지. true면 규칙을 바꿔도 이 회차는 그대로 둔다 */
+  occurrence_touched?: boolean;
   created_at?: string;
+}
+
+// ─── 반복 규칙 (#698, #708) ──────────────────────────────
+
+export type RecurrenceKind = 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+export const RECURRENCE_KINDS: RecurrenceKind[] = ['daily', 'weekdays', 'weekly', 'monthly'];
+
+export const RECURRENCE_KIND_LABELS: Record<RecurrenceKind, string> = {
+  daily: '매일',
+  weekdays: '평일',
+  weekly: '매주',
+  monthly: '매달',
+};
+
+export interface RecurrenceRow {
+  id: number;
+  title: string;
+  category_id: number | null;
+  memo: string | null;
+  important: boolean;
+  start_time: string | null;
+  end_time: string | null;
+  kind: RecurrenceKind;
+  /** 0=일 ~ 6=토. weekly일 때만 값이 있다 */
+  weekdays: number[] | null;
+  /** 1~31. monthly일 때만 값이 있다 */
+  month_day: number | null;
+  start_date: string;
+  /** 반복을 끝낸 규칙. 회차를 더 만들지 않는다 */
+  paused: boolean;
+}
+
+export function isRecurrenceKind(value: unknown): value is RecurrenceKind {
+  return typeof value === 'string' && (RECURRENCE_KINDS as string[]).includes(value);
+}
+
+export const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 규칙을 사람이 읽는 글자로. '매일', '평일', '매주 월·수·금', '매달 29일' */
+export function formatRecurrence(
+  r: Pick<RecurrenceRow, 'kind' | 'weekdays' | 'month_day'>,
+): string {
+  if (r.kind === 'weekly') {
+    const days = [...(r.weekdays ?? [])].sort((a, b) => a - b);
+    return `매주 ${days.map((d) => WEEKDAY_LABELS[d] ?? '').join('·')}`;
+  }
+  if (r.kind === 'monthly') return `매달 ${r.month_day ?? ''}일`;
+  return RECURRENCE_KIND_LABELS[r.kind];
+}
+
+/**
+ * 규칙 종류와 요일·날짜 조합 검증. DB CHECK와 같은 조건을 API에서 먼저 막아 반말 오류로 돌려준다.
+ * weekly면 weekdays가 0~6 정수 1개 이상, monthly면 month_day가 1~31 정수여야 한다.
+ */
+export function validateRecurrencePattern(body: {
+  kind?: unknown;
+  weekdays?: unknown;
+  month_day?: unknown;
+}): string | null {
+  if (!isRecurrenceKind(body.kind)) return '반복 종류가 잘못됐어';
+  if (body.kind === 'weekly') {
+    const w = body.weekdays;
+    if (
+      !Array.isArray(w) ||
+      w.length === 0 ||
+      w.some((d) => !Number.isInteger(d) || (d as number) < 0 || (d as number) > 6)
+    )
+      return '매주 반복은 요일을 하나 이상 골라줘';
+  }
+  if (body.kind === 'monthly') {
+    const m = body.month_day;
+    if (!Number.isInteger(m) || (m as number) < 1 || (m as number) > 31)
+      return '매달 반복 날짜가 잘못됐어';
+  }
+  return null;
+}
+
+/** 종류에 맞지 않는 요일·날짜 값을 비워 DB CHECK에 맞춘다 */
+export function normalizeRecurrencePattern(body: {
+  kind: RecurrenceKind;
+  weekdays?: unknown;
+  month_day?: unknown;
+}): { kind: RecurrenceKind; weekdays: number[] | null; month_day: number | null } {
+  return {
+    kind: body.kind,
+    weekdays:
+      body.kind === 'weekly' ? [...new Set(body.weekdays as number[])].sort((a, b) => a - b) : null,
+    month_day: body.kind === 'monthly' ? (body.month_day as number) : null,
+  };
+}
+
+/** 규칙의 종류·요일·매달 날짜. 폼에서 만들고 고치는 단위 */
+export type RecurrencePattern = Pick<RecurrenceRow, 'kind' | 'weekdays' | 'month_day'>;
+
+/** 회차 수정 범위. one=이 일정만, all=앞으로 모든 반복 */
+export type RecurrenceScope = 'one' | 'all';
+
+export interface OccurrenceSubmit {
+  data: Partial<ScheduleRow>;
+  scope: RecurrenceScope | null;
+  pattern: RecurrencePattern | null;
+}
+
+/** 회차에서 이 일정만/앞으로 모든 반복을 물어야 하는 내용 열이 바뀌었는지 */
+export function isOccurrenceContentChanged(s: ScheduleRow, data: Partial<ScheduleRow>): boolean {
+  return (
+    data.title !== s.title ||
+    (data.category_id ?? null) !== (s.category_id ?? null) ||
+    (data.start_time ?? null) !== (s.start_time ?? null) ||
+    (data.end_time ?? null) !== (s.end_time ?? null) ||
+    (data.memo ?? null) !== (s.memo ?? null) ||
+    !!data.important !== !!s.important
+  );
+}
+
+/** 종류에 맞는 값만 비교한다. 요일은 순서와 중복을 무시한다 */
+export function isSamePattern(a: RecurrencePattern, b: RecurrencePattern): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === 'weekly') {
+    const x = [...new Set(a.weekdays ?? [])].sort((p, q) => p - q).join(',');
+    const y = [...new Set(b.weekdays ?? [])].sort((p, q) => p - q).join(',');
+    return x === y;
+  }
+  if (a.kind === 'monthly') return a.month_day === b.month_day;
+  return true;
+}
+
+/** 마지막 글자 받침에 맞는 조사 '로'/'으로'. ㄹ 받침과 받침 없는 글자는 '로' */
+export function withRo(word: string): string {
+  const last = word.charCodeAt(word.length - 1);
+  if (Number.isNaN(last)) return word;
+  if (last >= 0xac00 && last <= 0xd7a3) {
+    const jong = (last - 0xac00) % 28;
+    return `${word}${jong === 0 || jong === 8 ? '로' : '으로'}`;
+  }
+  // 숫자로 끝나면 읽는 소리로 고른다. 1·3·6·7·8·0은 받침이 있고 1·7·8은 ㄹ 받침
+  const ch = word[word.length - 1];
+  return `${word}${'360'.includes(ch) ? '으로' : '로'}`;
 }
 
 export type ScheduleStatus = 'todo' | 'in-progress' | 'done' | 'cancelled';

@@ -13,9 +13,16 @@ interface DeleteReasonModalProps {
   onClose: () => void;
   /** 사유와 함께 실제 삭제 실행. 삭제 확인은 이 모달이 유일한 지점 */
   onConfirm: (reason: DeleteReason) => Promise<void>;
+  /** 반복 일정의 회차를 지울 때 이 날짜만 지운다고 알린다 (#708) */
+  isOccurrence?: boolean;
 }
 
-export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModalProps) {
+export function DeleteReasonModal({
+  open,
+  onClose,
+  onConfirm,
+  isOccurrence = false,
+}: DeleteReasonModalProps) {
   const [category, setCategory] = useState<DeleteReasonCategory | null>(null);
   const [text, setText] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -45,6 +52,11 @@ export function DeleteReasonModal({ open, onClose, onConfirm }: DeleteReasonModa
   return (
     <Modal open={open} onClose={onClose} title="일정 삭제">
       <div className="space-y-4">
+        {isOccurrence && (
+          <p className="rounded-lg bg-surface-muted px-3 py-2 text-[12.5px] text-text-muted">
+            이 날짜 회차만 지워. 반복 전체를 끝내려면 수정 화면에서 반복 끝내기를 눌러.
+          </p>
+        )}
         <p className="text-sm text-text-muted">왜 삭제하는지 남겨두면 나중에 패턴 분석에 쓰여.</p>
 
         <div className="flex flex-col gap-1.5">
