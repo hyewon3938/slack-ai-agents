@@ -8,6 +8,7 @@ import {
   decrementReminderCount,
 } from '../../shared/life/queries-reminder.js';
 import { postToChannel } from '../../shared/slack.js';
+import { query } from '../../shared/db.js';
 import { getTodayISO, getKSTTimeString, getKSTDayOfWeek } from '../../shared/kst.js';
 import type { LifeCronConfig } from './types.js';
 import { wrapTask, timeToCron, SLOT_TASKS } from './slot-tasks.js';
@@ -16,6 +17,19 @@ import { wrapTask, timeToCron, SLOT_TASKS } from './slot-tasks.js';
 
 /** reload() debounce 대기 시간 (ms) */
 export const RELOAD_DEBOUNCE_MS = 500;
+
+/**
+ * 반복 일정 회차를 다음 달 말까지 채우는 밤 크론 시각 (#698 ADR-0073).
+ * 알림 슬롯(notification_settings)과 따로 고정 등록한다. 날이 바뀐 직후라 매월 1일에 새 달의
+ * 다음 달 회차가 바로 생기고, 23:55 하루 리뷰와 겹치지 않는다.
+ */
+export const RECURRENCE_FILL_CRON = '10 0 * * *';
+
+/** 회차 생성 함수 호출. 반환값은 새로 만든 회차 수 */
+export const fillScheduleRecurrences = async (): Promise<number> => {
+  const result = await query<{ added: number }>('SELECT fill_all_schedule_recurrences() AS added');
+  return result.rows[0]?.added ?? 0;
+};
 
 interface CronTask {
   stop: () => void;
@@ -38,6 +52,7 @@ export class CronScheduler {
   async init(): Promise<void> {
     await this.loadAndSchedule();
     this.startReminderChecker();
+    this.startRecurrenceFiller();
   }
 
   /**
@@ -77,6 +92,7 @@ export class CronScheduler {
       this.destroyAll();
       await this.loadAndSchedule();
       this.startReminderChecker();
+      this.startRecurrenceFiller();
       console.warn('[Life Cron] 스케줄 리로드 완료');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -147,6 +163,27 @@ export class CronScheduler {
     if (existing) existing.stop();
 
     this.tasks.set('_reminderChecker', task);
+  }
+
+  private startRecurrenceFiller(): void {
+    const task = cron.schedule(
+      RECURRENCE_FILL_CRON,
+      async () => {
+        try {
+          const added = await fillScheduleRecurrences();
+          console.warn(`[Life Cron] 반복 일정 회차 생성: ${added}건`);
+        } catch (error: unknown) {
+          const msg = error instanceof Error ? error.message : String(error);
+          console.error('[Life Cron] 반복 일정 회차 생성 오류:', msg);
+        }
+      },
+      { timezone: 'Asia/Seoul' },
+    );
+
+    const existing = this.tasks.get('_recurrenceFiller');
+    if (existing) existing.stop();
+
+    this.tasks.set('_recurrenceFiller', task);
   }
 
   private async refreshReminderCache(): Promise<void> {

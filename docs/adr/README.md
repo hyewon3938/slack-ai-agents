@@ -179,6 +179,7 @@ docs/adr/NNNN-<kebab-case-제목>.md
 | [0070](0070-section-config-menu.md) | 섹션 설정 파일로 만드는 대시보드 메뉴 — 사이드바와 폰 하단 탭을 섹션 목록 한 파일에서 만들고, 끈 섹션은 메뉴에서만 빼고 URL로는 그대로 열림. 섹션이 하나면 하단 탭에 하위 페이지를 펼침 | Accepted | 2026-12-19 | web, design |
 | [0071](0071-page-level-dark-mode.md) | 페이지 단위로 켜는 다크 모드 — 섹션 설정의 페이지 항목에도 `darkMode`를 두어, 섹션 일부 화면만 토큰으로 옮겼을 때 그 페이지와 아래 경로에서만 운영체제 다크 설정을 따름. 캘린더 페이지에 먼저 켜고 섹션 전체는 D3 뒤에 켬 | Accepted (일부 0072로 대체) | 2026-12-19 | web, design |
 | [0072](0072-in-app-theme-choice.md) | 앱 안에서 고르는 화면 테마 — 시스템 설정·라이트·다크 3가지를 고르고 그 브라우저의 localStorage에 저장. head 인라인 스크립트가 첫 화면 전에 `<html>`에 지금 테마를 적고, 다크는 다크를 켠 화면과 로그인 화면에서만 적용 | Accepted | 2026-12-19 | web, design |
+| [0073](0073-schedule-recurrence-occurrences.md) | 반복 일정을 규칙 표와 미리 만든 회차 행으로 저장 — 회차는 평범한 `schedules` 행으로 다음 달 말까지 트리거와 밤 크론이 만들고, 지운 회차는 skip 목록에 넣음. 시스템 작업은 함수 단위 설정으로 표시해 변경 기록에서 빼고, 봇 역할에는 규칙 표 권한을 주지 않음 | Accepted | 2026-12-20 | db, schedule, trigger, cron |
 
 > **주**: ADR 0001\~0004는 2026-04-22 이후 소급 기록된 백필이다. 원본 판단 근거는 [docs/project-history.md](../project-history.md)와 관련 PR에 남아있으며, 각 ADR의 Date는 실제 판단이 내려진 시점을 사용했다.
 

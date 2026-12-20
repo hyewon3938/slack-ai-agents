@@ -139,7 +139,7 @@ vi.mock('../../shared/kst.js', async (importOriginal) => ({
 }));
 
 import { connectDB } from '../../shared/db.js';
-import { CronScheduler } from '../life/scheduler.js';
+import { CronScheduler, RECURRENCE_FILL_CRON } from '../life/scheduler.js';
 import { createTodayRecords } from '../life/routine-records.js';
 import { calcYesterdayFlexSpent } from '../life/budget-backfill.js';
 import { warnTargetExpiryIfNear } from '../life/target-expiry.js';
@@ -267,6 +267,58 @@ describe('CronScheduler reload debounce', () => {
     for (const stop of initStopFns) {
       expect(stop).toHaveBeenCalled();
     }
+  });
+});
+
+// ── 반복 일정 회차 밤 크론 (#698) ──
+
+describe('CronScheduler — 반복 일정 회차 밤 크론', () => {
+  let scheduler: CronScheduler;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockConnect.mockResolvedValue({ release: vi.fn() });
+    mockSchedule.mockImplementation(() => ({ stop: vi.fn() }));
+    await connectDB('postgresql://test@localhost/test');
+    setupSettingsMock([{ slot_name: 'morning', label: '아침', time_value: '09:00', active: true }]);
+    scheduler = new CronScheduler(createMockApp() as never, {
+      channelId: 'C123',
+      llmClient: {} as LifeCronConfig['llmClient'],
+    });
+    await scheduler.init();
+  });
+
+  afterEach(() => {
+    scheduler.destroy();
+  });
+
+  const findFillerCall = (): unknown[] | undefined =>
+    (mockSchedule.mock.calls as unknown[][]).find((c) => c[0] === RECURRENCE_FILL_CRON);
+
+  it('알림 슬롯과 따로 KST 고정 시각에 등록된다', () => {
+    const call = findFillerCall();
+    expect(call).toBeDefined();
+    expect(call?.[2]).toEqual({ timezone: 'Asia/Seoul' });
+  });
+
+  it('실행하면 회차 생성 함수를 부른다', async () => {
+    mockQuery.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: /fill_all_schedule_recurrences/.test(sql) ? [{ added: 3 }] : [] }),
+    );
+    const task = findFillerCall()?.[1] as () => Promise<void>;
+    await task();
+    expect(
+      mockQuery.mock.calls.some((c) => /SELECT fill_all_schedule_recurrences\(\)/.test(c[0] as string)),
+    ).toBe(true);
+  });
+
+  it('회차 생성이 실패해도 크론 콜백은 예외를 던지지 않는다', async () => {
+    mockQuery.mockRejectedValueOnce(new Error('db down'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const task = findFillerCall()?.[1] as () => Promise<void>;
+    await expect(task()).resolves.toBeUndefined();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 });
 

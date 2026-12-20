@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`src/` 아래 소스 파일 194개, 22070줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
+`src/` 아래 소스 파일 194개, 22109줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 
 ## `src`
@@ -95,7 +95,7 @@
 | `insight-night-task.ts` | 60 |  | function: `insightNightTask` |
 | `morning-night-tasks.ts` | 156 |  | function: `morningTask`, `nightTask` |
 | `routine-records.ts` | 101 |  | function: `calcRoutineStats`, `createTodayRecords` |
-| `scheduler.ts` | 205 |  | const: `RELOAD_DEBOUNCE_MS`<br>class: `CronScheduler` |
+| `scheduler.ts` | 242 |  | function: `fillScheduleRecurrences`<br>const: `RELOAD_DEBOUNCE_MS`, `RECURRENCE_FILL_CRON`<br>class: `CronScheduler` |
 | `slot-tasks.ts` | 65 |  | function: `wrapTask`, `timeToCron`<br>const: `SLOT_TASKS` |
 | `target-expiry.ts` | 72 |  | function: `getTargetExpiryDate`, `buildTargetExpiryWarning`, `warnTargetExpiryIfNear`<br>const: `TARGET_EXPIRY_WARN_DAYS` |
 | `types.ts` | 6 |  | type: `LifeCronConfig` |
@@ -316,7 +316,7 @@
 | `sql-guards.ts` | 125 | 토큰 단위 보안 검사: 시스템 함수·카탈로그 차단, 키워드 위치 제한, user_id 비교 값 제한. | function: `findDangerousIdentifier`, `findWriteKeyword`, `findExtraWriteKeyword`, `otherUserMessage`, `findOtherUserValue` |
 | `sql-lexer-checks.ts` | 119 | 토큰화 뒤 검사: 이름 자리 표시, CASE 위치, 이어 쓴 문자열 리터럴. | function: `markNameWords`, `hasAdjacentStrings`, `hasClearCases` |
 | `sql-lexer.ts` | 255 | SQL 토크나이저: PostgreSQL 어휘 규칙을 따라 문자열·주석·달러 인용을 구분한다. | function: `tokenize`, `hasStatementAfterSemicolon`, `withoutTrailingSemicolon`, `maskedText`<br>type: `TokenKind`, `Token`, `LexResult` |
-| `table-permissions.ts` | 126 | SQL 도구 전용 DB 역할의 테이블 권한 목록 (ADR-0067). | function: `getTableAccess`, `isToolModifyAllowed`<br>const: `TABLE_PERMISSIONS`<br>type: `TableAccess`, `ModifyOp` |
+| `table-permissions.ts` | 128 | SQL 도구 전용 DB 역할의 테이블 권한 목록 (ADR-0067). | function: `getTableAccess`, `isToolModifyAllowed`<br>const: `TABLE_PERMISSIONS`<br>type: `TableAccess`, `ModifyOp` |
 | `user-scope-coverage.ts` | 92 | 범위 보장 확인: 소스 목록과 WHERE·JOIN 조건으로 필수 테이블마다 user_id = N이 걸리는지 본다. | function: `uncoveredSources`, `requireCoverage` |
 | `user-scope-dml.ts` | 319 | 변경 쿼리(INSERT·UPDATE·DELETE)의 user_id 범위 분석. | function: `analyzeUpdate`, `analyzeDelete`, `analyzeInsert` |
 | `user-scope-from.ts` | 216 | FROM 목록 해석: 서브쿼리·함수·테이블 항목과 JOIN 조건을 소스 목록으로 읽는다. | function: `isStopWord`, `parseSource`, `parseFromList`<br>type: `JoinKind`, `Source` |
