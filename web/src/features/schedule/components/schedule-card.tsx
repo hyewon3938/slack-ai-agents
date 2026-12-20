@@ -11,6 +11,7 @@ import type { ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
 import { getCategoryVars } from '@/lib/types';
 import { getTodayISO } from '@/lib/kst';
+import { isOverdueSchedule } from '@/features/schedule/lib/overdue';
 import { StatusBadge } from './status-badge';
 import { CategoryBadge } from './category-badge';
 import { STATUS_BG } from './status-bg';
@@ -93,10 +94,8 @@ export function ScheduleCard({
   // event 타입은 자식에 명시되지 않으면 parent에서 상속
   const isEvent = (cat?.type ?? parentCat?.type) === 'event';
   const isDone = schedule.status === 'done' || schedule.status === 'cancelled';
-  const isOverdue =
-    schedule.status === 'todo' &&
-    !!schedule.date &&
-    new Date(schedule.date + 'T12:00:00+09:00') < new Date(getTodayISO() + 'T12:00:00+09:00');
+  // 밀린 일 버튼과 같은 정의(#711): 할 일 타입만, 여러 날 일정은 끝난 날 기준
+  const isOverdue = isOverdueSchedule(schedule, isEvent ? 'event' : 'task', getTodayISO());
 
   const handleStatusClick = (e: React.MouseEvent) => {
     e.stopPropagation();
