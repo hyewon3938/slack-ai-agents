@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useCallback } from 'react';
+import { StatusBarDim } from '@/components/ui/status-bar-dim';
 
 interface ModalProps {
   open: boolean;
@@ -61,6 +62,7 @@ export function Modal({ open, onClose, title, children, onBeforeClose }: ModalPr
       onClick={handleBackdropClick}
       className="fixed inset-0 m-auto max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg overflow-hidden rounded-modal border-0 bg-surface p-0 text-text shadow-elevated backdrop:bg-[var(--overlay,rgba(0,0,0,0.36))]"
     >
+      <StatusBarDim />
       <div onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-border py-3.5 pr-3 pl-[18px]">
           <h2 className="text-[15px] font-semibold">{title}</h2>
