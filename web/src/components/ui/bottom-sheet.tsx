@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusBarDim } from '@/components/ui/status-bar-dim';
 
 interface BottomSheetProps {
@@ -12,6 +12,7 @@ interface BottomSheetProps {
 export function BottomSheet({ open, onClose, children }: BottomSheetProps) {
   const [visible, setVisible] = useState(false);
   const [animating, setAnimating] = useState(false);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -31,6 +32,7 @@ export function BottomSheet({ open, onClose, children }: BottomSheetProps) {
     <div className="fixed inset-0 z-[60] md:hidden">
       {/* 백드롭 */}
       <div
+        ref={backdropRef}
         className={`absolute inset-0 bg-overlay transition-opacity duration-500 ${
           animating ? 'opacity-100' : 'opacity-0'
         }`}
@@ -48,8 +50,8 @@ export function BottomSheet({ open, onClose, children }: BottomSheetProps) {
         </div>
         {children}
       </div>
-      {/* 열리는 애니메이션을 시작할 때 상단 막대도 어둡게 하고, 닫기 시작하면 바로 되돌린다 */}
-      {animating && <StatusBarDim />}
+      {/* 상단 막대가 백드롭 불투명도를 따라 열릴 때와 닫힐 때 모두 같은 시간 동안 함께 바뀐다 */}
+      <StatusBarDim active={animating} fadeRef={backdropRef} />
     </div>
   );
 }

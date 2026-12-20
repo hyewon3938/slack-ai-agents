@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 229개, 26089줄이고 테스트 파일은 68개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 229개, 26167줄이고 테스트 파일은 68개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -471,14 +471,14 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
 | `app-shell.tsx` | 401 |  | function: `AppShell` |
-| `bottom-sheet.tsx` | 55 |  | function: `BottomSheet` |
+| `bottom-sheet.tsx` | 57 |  | function: `BottomSheet` |
 | `button.tsx` | 37 |  | const: `Button` |
 | `color-picker.tsx` | 252 |  | function: `ColorPicker` |
 | `icons.tsx` | 289 | SVG 아이콘 컴포넌트 모음. | function: `CalendarIcon`, `WalletIcon`, `ArrowRightStartOnRectangleIcon`, `PlusIcon`, `TrashIcon`, `PencilIcon`, `ChevronLeftIcon`, `ChevronRightIcon`, `ChevronDownIcon`, `FunnelIcon`, `XMarkIcon`, `BanknotesIcon`, `ArrowTrendingDownIcon`, `ClockIcon`, `CheckCircleIcon`, `Bars3Icon`, `SunIcon`, `MoonIcon`, `ComputerDesktopIcon`, `CheckIcon`, `QueueListIcon`, `TagIcon`, `Cog6ToothIcon`, `SidebarIcon` |
 | `input.tsx` | 39 |  | const: `Input`, `Select` |
 | `modal.tsx` | 85 |  | function: `Modal` |
 | `skeleton.tsx` | 37 |  | function: `Skeleton`, `TabsSkeleton`, `CardSkeleton`, `ListSkeleton` |
-| `status-bar-dim.tsx` | 59 |  | function: `StatusBarDim` |
+| `status-bar-dim.tsx` | 105 |  | function: `StatusBarDim` |
 | `tabs.tsx` | 93 |  | function: `LinkTopTabs`, `LinkPillTabs`, `PillTabs` |
 | `theme-choice.tsx` | 240 |  | function: `setThemeChoice`, `useThemeChoice`, `useColorScheme`, `useThemeColorSync`, `ThemeChoiceIcon`, `ThemeSegment`, `ThemeMenuButton` |
 
@@ -739,7 +739,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `send-json.ts` | 12 |  | function: `sendJson` |
 | `slack.ts` | 83 | Slack Web API 클라이언트 — 웹에서 알림용 메시지 전송 | function: `postSlackMessage`, `notifyNewSignup` |
 | `status-bar.ts` | 71 | 주소창·상태 표시줄 색 상태. | function: `statusBarColor`, `createStatusBarStore`<br>const: `statusBar`<br>type: `StatusBarStore` |
-| `theme.ts` | 69 | 화면 테마 선택. | function: `dimHexColor`, `parseThemeChoice`, `resolveColorScheme`, `themeChoiceNote`<br>const: `THEME_CHOICES`, `THEME_STORAGE_KEY`, `COLOR_SCHEME_ATTR`, `DARK_MEDIA_QUERY`, `THEME_LABEL`, `THEME_COLOR`, `OVERLAY_ALPHA`, `THEME_COLOR_DIMMED`, `THEME_INIT_SCRIPT`<br>type: `ThemeChoice`, `ColorScheme` |
+| `theme.ts` | 99 | 화면 테마 선택. | function: `dimHexColor`, `mixHexColor`, `parseThemeChoice`, `resolveColorScheme`, `themeChoiceNote`<br>const: `THEME_CHOICES`, `THEME_STORAGE_KEY`, `COLOR_SCHEME_ATTR`, `DARK_MEDIA_QUERY`, `THEME_LABEL`, `THEME_COLOR`, `OVERLAY_ALPHA`, `THEME_COLOR_DIMMED`, `PAGE_BG`, `THEME_INIT_SCRIPT`<br>type: `ThemeChoice`, `ColorScheme` |
 | `types.ts` | 91 |  | function: `hexToHsl`, `getCategoryVars`, `colorToHex`, `formatAmount`<br>const: `CATEGORY_TYPES`, `VALID_CATEGORY_TYPES`, `PRESET_COLORS`<br>type: `CategoryType`, `CategoryRow` |
 | `users.ts` | 84 |  | function: `findUserByKakaoId`, `listAllUserIds`, `getUserCount`, `findOrCreateUser`<br>type: `UserRow` |
 | `validation.ts` | 58 |  | function: `validateStringLength`, `parseRouteId`, `isPositiveId`, `isISODate`, `validateFields`<br>const: `MAX_LENGTHS` |

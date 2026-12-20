@@ -36,7 +36,11 @@ export const OVERLAY_ALPHA: Record<ColorScheme, number> = {
 export function dimHexColor(hex: string, alpha: number): string {
   const channels = hex.replace('#', '').match(/.{2}/g) ?? [];
   return `#${channels
-    .map((channel) => Math.round(parseInt(channel, 16) * (1 - alpha)).toString(16).padStart(2, '0'))
+    .map((channel) =>
+      Math.round(parseInt(channel, 16) * (1 - alpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
     .join('')}`;
 }
 
@@ -45,6 +49,32 @@ export const THEME_COLOR_DIMMED: Record<ColorScheme, string> = {
   light: dimHexColor(THEME_COLOR.light, OVERLAY_ALPHA.light),
   dark: dimHexColor(THEME_COLOR.dark, OVERLAY_ALPHA.dark),
 };
+
+/**
+ * 페이지 배경색. globals.css의 라이트·다크 --bg 값과 맞춘다(테스트가 확인한다).
+ * iOS 26 Safari는 맨 위에 fixed 요소가 없으면 body 배경색으로 상단 막대를 칠하므로,
+ * 모달이 없을 때 상단 막대에 보이는 색이 이 값이다.
+ */
+export const PAGE_BG: Record<ColorScheme, string> = {
+  light: '#fafafa',
+  dark: '#0e0e10',
+};
+
+/** 두 #rrggbb 색을 t(0~1) 비율로 섞는다. t가 0이면 from, 1이면 to */
+export function mixHexColor(from: string, to: string, t: number): string {
+  const ratio = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0));
+  const a = from.replace('#', '').match(/.{2}/g) ?? [];
+  const b = to.replace('#', '').match(/.{2}/g) ?? [];
+  return `#${a
+    .map((channel, i) => {
+      const start = parseInt(channel, 16);
+      const end = parseInt(b[i] ?? channel, 16);
+      return Math.round(start + (end - start) * ratio)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}
 
 export function parseThemeChoice(stored: string | null): ThemeChoice {
   return stored === 'light' || stored === 'dark' ? stored : 'system';
