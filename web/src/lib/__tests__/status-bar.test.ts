@@ -2,7 +2,14 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { createStatusBarStore, statusBarColor } from '../status-bar';
-import { OVERLAY_ALPHA, THEME_COLOR, THEME_COLOR_DIMMED, dimHexColor } from '../theme';
+import {
+  OVERLAY_ALPHA,
+  PAGE_BG,
+  THEME_COLOR,
+  THEME_COLOR_DIMMED,
+  dimHexColor,
+  mixHexColor,
+} from '../theme';
 
 describe('dimHexColor', () => {
   it('검은 막의 불투명도만큼 채널마다 어둡게 한다', () => {
@@ -13,6 +20,17 @@ describe('dimHexColor', () => {
   });
 });
 
+describe('mixHexColor', () => {
+  it('두 색을 비율대로 섞고 0과 1 밖은 끝 값으로 맞춘다', () => {
+    expect(mixHexColor(PAGE_BG.light, THEME_COLOR_DIMMED.light, 0)).toBe(PAGE_BG.light);
+    expect(mixHexColor(PAGE_BG.light, THEME_COLOR_DIMMED.light, 1)).toBe(THEME_COLOR_DIMMED.light);
+    expect(mixHexColor('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(mixHexColor('#000000', '#ffffff', -1)).toBe('#000000');
+    expect(mixHexColor('#000000', '#ffffff', 2)).toBe('#ffffff');
+    expect(mixHexColor('#000000', '#ffffff', Number.NaN)).toBe('#000000');
+  });
+});
+
 describe('주소창 색 상수', () => {
   const css = readFileSync(path.resolve(__dirname, '../../app/globals.css'), 'utf8');
   const [lightBlock, darkBlock] = css.split("[data-color-scheme='dark']");
@@ -20,6 +38,8 @@ describe('주소창 색 상수', () => {
   it('surface와 어둠막 값이 globals.css와 같다', () => {
     expect(lightBlock).toContain(`--surface: ${THEME_COLOR.light};`);
     expect(darkBlock).toContain(`--surface: ${THEME_COLOR.dark};`);
+    expect(lightBlock).toContain(`--bg: ${PAGE_BG.light};`);
+    expect(darkBlock).toContain(`--bg: ${PAGE_BG.dark};`);
     expect(lightBlock).toContain(`--overlay: rgba(0, 0, 0, ${OVERLAY_ALPHA.light});`);
     expect(darkBlock).toContain(`--overlay: rgba(0, 0, 0, ${OVERLAY_ALPHA.dark});`);
   });
