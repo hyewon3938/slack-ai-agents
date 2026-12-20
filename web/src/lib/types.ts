@@ -60,8 +60,8 @@ export function hexToHsl(hex: string): { h: number; s: number; l: number } {
   return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
-/** 화면에 그릴 때 쓰는 채도 상한. 저장값이 진해도 무채색 화면에서 튀지 않게 낮춘다 */
-const CATEGORY_MAX_SATURATION = 40;
+/** 화면에 그릴 때 쓰는 채도 상한. 고른 색이 구분되게 두되, 원색은 무채색 화면에서 튀지 않게 낮춘다 */
+const CATEGORY_MAX_SATURATION = 85;
 /** gray 프리셋은 거의 무채색으로 둔다 */
 const GRAY_SATURATION = 4;
 

@@ -61,15 +61,15 @@
  * 배경·막대·글자 색을 테마에 맞게 계산한다. 값은 이 요소에서 계산되어 자식에게 그대로 내려간다.
  */
 .cat-color {
-  --cat-bg: hsl(var(--cat-h) var(--cat-s) 94%);
-  --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 68%);
-  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 30%);
+  --cat-bg: hsl(var(--cat-h) var(--cat-s) 86%);
+  --cat-bar: hsl(var(--cat-h) var(--cat-s) 55%);
+  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.85) 24%);
 }
 
 :root[data-color-scheme='dark']:has([data-theme='auto']) .cat-color {
-  --cat-bg: hsl(var(--cat-h) calc(var(--cat-s) * 0.55) 20%);
-  --cat-bar: hsl(var(--cat-h) calc(var(--cat-s) * 0.9) 52%);
-  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.8) 82%);
+  --cat-bg: hsl(var(--cat-h) calc(var(--cat-s) * 0.55) 28%);
+  --cat-bar: hsl(var(--cat-h) var(--cat-s) 58%);
+  --cat-text: hsl(var(--cat-h) calc(var(--cat-s) * 0.7) 86%);
 }
 
 /*
