@@ -1,6 +1,6 @@
 # 0069. 웹 디자인 토큰과 섹션 단위 다크 모드
 
-- Status: Accepted
+- Status: Accepted (다크 값 선택자와 앱 안 테마 스위치를 두지 않는 결정은 [ADR-0072](0072-in-app-theme-choice.md)로 대체, 2026-12-19)
 - Date: 2026-12-19
 - Related: #675, #676
 - Tags: web, design
