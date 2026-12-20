@@ -15,6 +15,8 @@ schedules:
                             --   하위 카테고리에 직접 매핑되며, 부모는 categories.parent_id로 추적
   memo TEXT,
   important BOOLEAN DEFAULT false,
+  start_time TIME,          -- 선택 입력. 여러 날 일정이면 첫날의 시각 (#697)
+  end_time TIME,            -- 선택 입력. start_time이 있을 때만 (CHECK). 여러 날 일정이면 마지막 날의 시각
   created_at TIMESTAMPTZ
 
 -- 카테고리 (계층은 parent_id로 표현)
@@ -137,9 +139,10 @@ features/schedule/
 1. event 타입 최상위 (categories.type = 'event')
 2. 기간 일정 (end_date 있음) 우선
 3. 활성 상태 (in-progress/todo) > 완료/취소
-4. 중요 일정 (important=true) 우선
-5. 상태 순서 (in-progress > todo > done > cancelled)
-6. 카테고리 sort_order
+4. 시각 있는 하루 일정을 시작 시각 오름차순으로 먼저 (`compareByStartTime`, #697)
+5. 중요 일정 (important=true) 우선
+6. 상태 순서 (in-progress > todo > done > cancelled)
+7. 카테고리 sort_order
 
 ### 드래그앤드롭
 - `@dnd-kit` 기반, `draggable-card.tsx` + `droppable-day.tsx` 조합
@@ -217,7 +220,15 @@ features/schedule/
 
 ### 시작·끝 시각
 
-> TODO(`/build`): 구현 후 본문 채우기
+일정마다 시작 시각과 끝 시각을 선택해서 넣을 수 있고, 시각 없이 저장하는 일정은 지금처럼 날짜만 갖는다([#697](https://github.com/hyewon3938/slack-ai-agents/issues/697)).
+
+- **저장**: 마이그레이션 111이 `schedules`에 `start_time`, `end_time` TIME 열을 더한다. 끝 시각은 시작 시각이 있을 때만 넣을 수 있도록 CHECK 제약을 두었다. 여러 날 일정이면 시작 시각은 첫날, 끝 시각은 마지막 날의 시각이라서, 하루 일정의 끝 시각이 시작 시각보다 앞서는지는 폼에서 확인한다. 조회는 `to_char(..., 'HH24:MI')`로 `14:00` 꼴 문자열을 돌려준다.
+- **API**: POST와 PATCH가 `start_time`, `end_time`을 받는다. `validateScheduleTimes`가 보낸 칸이 null이나 24시간 `HH:MM`인지 확인하고, 시작 시각을 비우면서 끝 시각만 보낸 요청은 400으로 돌려준다. PATCH는 끝 시각을 시작 시각과 함께 받고, 시작 시각만 null로 보내면 끝 시각도 함께 지운다. 폼은 두 칸을 항상 같이 보낸다.
+- **폼**: 종료일 추가 옆의 시각 추가를 누르면 시작 시각과 선택 입력인 끝 시각 칸이 나온다. 하루 일정에서 끝 시각이 시작 시각보다 앞이면 저장하지 않고, 종료일이 있을 때는 시각 기준이 첫날과 마지막 날이라는 안내를 보여 준다. 시각 제거를 누르면 두 칸을 null로 저장한다.
+- **표시**: 하루 일정은 카드 제목 앞에 `14:00` 또는 `14:00-15:30`을 붙인다. 여러 날 일정은 날짜 범위에 `12/22 09:00 - 12/24 18:00`처럼 시각을 함께 쓴다. 월간 뷰 칩은 시작 시각만 붙이고, 폰 월간 뷰에서는 칸이 좁아 숨긴다.
+- **정렬**: 주간·월간 뷰와 날짜 상세 패널은 `compareSchedulePriority`의 4번 기준으로 시각 있는 일정을 먼저 둔다. 폰 일간 뷰는 섹션 구조를 그대로 두고, 섹션마다 활성 일정 안에서 시각 있는 일정을 시작 시각 순으로 먼저 둔다. 여러 날 일정의 시각은 첫날 기준이라 날마다 정렬에는 쓰지 않는다.
+- **이동**: 드래그와 백로그 이동은 날짜만 바꾸고 시각은 그대로 둔다.
+- **봇**: #life 에이전트 프롬프트의 스키마 줄에 두 열을 적어서, 봇이 SQL로 시각을 읽고 쓸 수 있다. 아침 알림 같은 크론 문구는 시각을 쓰지 않는다.
 
 ### 반복 일정
 

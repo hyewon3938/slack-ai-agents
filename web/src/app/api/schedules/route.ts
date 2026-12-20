@@ -6,7 +6,7 @@ import {
   querySchedulesByRange,
   queryBacklogSchedules,
 } from '@/features/schedule/lib/queries';
-import { isValidStatus } from '@/features/schedule/lib/types';
+import { isValidStatus, validateScheduleTimes } from '@/features/schedule/lib/types';
 import { validateFields } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +54,8 @@ export async function POST(request: Request) {
       category_id?: number | null;
       memo?: string | null;
       important?: boolean;
+      start_time?: string | null;
+      end_time?: string | null;
     };
 
     if (!body.title?.trim()) {
@@ -70,6 +72,14 @@ export async function POST(request: Request) {
 
     if (body.status !== undefined && !isValidStatus(body.status)) {
       return NextResponse.json({ error: '유효하지 않은 상태값이야' }, { status: 400 });
+    }
+
+    const timeError = validateScheduleTimes(body);
+    if (timeError) {
+      return NextResponse.json({ error: timeError }, { status: 400 });
+    }
+    if (body.end_time != null && body.start_time == null) {
+      return NextResponse.json({ error: '끝 시각은 시작 시각이 있을 때만 넣을 수 있어' }, { status: 400 });
     }
 
     if (body.category_id != null) {
@@ -90,6 +100,8 @@ export async function POST(request: Request) {
       category_id: body.category_id ?? null,
       memo: body.memo,
       important: body.important,
+      start_time: body.start_time ?? null,
+      end_time: body.end_time ?? null,
     });
 
     return NextResponse.json({ data }, { status: 201 });

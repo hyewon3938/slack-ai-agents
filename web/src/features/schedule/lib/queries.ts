@@ -5,7 +5,12 @@ import type { CategoryRow } from '@/lib/types';
 // ─── 일정 조회 ──────────────────────────────────────────
 
 const SCHEDULE_SELECT = `s.id, s.title, s.date::text, s.end_date::text, s.status,
-  s.category_id, s.memo, s.important`;
+  s.category_id, s.memo, s.important,
+  to_char(s.start_time, 'HH24:MI') AS start_time, to_char(s.end_time, 'HH24:MI') AS end_time`;
+
+/** INSERT/UPDATE RETURNING 컬럼 (SCHEDULE_SELECT와 같은 모양, 별칭 없이 schedules 기준) */
+const SCHEDULE_RETURNING = `id, title, date::text, end_date::text, status, category_id, memo, important,
+  to_char(start_time, 'HH24:MI') AS start_time, to_char(end_time, 'HH24:MI') AS end_time`;
 
 // 클라이언트에서 categories store와 join하므로 SELECT는 단순 FK만 반환.
 // 정렬 보조용 최상위 카테고리 이름은 ORDER BY 단계에서만 사용.
@@ -71,12 +76,14 @@ export const createSchedule = async (
     category_id?: number | null;
     memo?: string | null;
     important?: boolean;
+    start_time?: string | null;
+    end_time?: string | null;
   },
 ): Promise<ScheduleRow> => {
   const result = await query<ScheduleRow>(
-    `INSERT INTO schedules (user_id, title, date, end_date, status, category_id, memo, important)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING id, title, date::text, end_date::text, status, category_id, memo, important`,
+    `INSERT INTO schedules (user_id, title, date, end_date, status, category_id, memo, important, start_time, end_time)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     RETURNING ${SCHEDULE_RETURNING}`,
     [
       userId,
       data.title,
@@ -86,6 +93,8 @@ export const createSchedule = async (
       data.category_id ?? null,
       data.memo ?? null,
       data.important ?? false,
+      data.start_time ?? null,
+      data.end_time ?? null,
     ],
   );
   const row = result.rows[0];
@@ -101,6 +110,8 @@ const SCHEDULE_COLUMNS = new Set([
   'category_id',
   'memo',
   'important',
+  'start_time',
+  'end_time',
 ]);
 
 export const updateSchedule = async (
@@ -114,6 +125,8 @@ export const updateSchedule = async (
     category_id: number | null;
     memo: string | null;
     important: boolean;
+    start_time: string | null;
+    end_time: string | null;
   }>,
 ): Promise<ScheduleRow | null> => {
   const fields: string[] = [];
@@ -135,7 +148,7 @@ export const updateSchedule = async (
   // (전 경로 단일 계기, #572 ADR-0054).
   const result = await query<ScheduleRow>(
     `UPDATE schedules SET ${fields.join(', ')} WHERE user_id = $1 AND id = $${idx}
-     RETURNING id, title, date::text, end_date::text, status, category_id, memo, important`,
+     RETURNING ${SCHEDULE_RETURNING}`,
     values,
   );
   return result.rows[0] ?? null;

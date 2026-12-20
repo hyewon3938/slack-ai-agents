@@ -17,6 +17,7 @@ import { ko } from 'date-fns/locale';
 import type { ScheduleRow } from '@/features/schedule/lib/types';
 import {
   compareByStatus,
+  compareByStartTime,
   isMultiDaySchedule,
   lookupCategory,
   getScheduleType,
@@ -338,7 +339,16 @@ function BacklogRow({
 function buildDaySections(schedules: ScheduleRow[], categories: CategoryRow[]): Section[] {
   const isEvent = (s: ScheduleRow) => getScheduleType(s, categories) === 'event';
 
+  // 섹션 안 정렬은 주간 뷰와 같은 규칙: 활성 일정이 위, 그 안에서 시각 있는 일정을 시작 시각 순으로 먼저 (#697)
+  const isActive = (s: ScheduleRow) => s.status === 'in-progress' || s.status === 'todo';
+  const timeFirst = (a: ScheduleRow, b: ScheduleRow) => {
+    if (isActive(a) !== isActive(b)) return isActive(a) ? -1 : 1;
+    return compareByStartTime(a, b);
+  };
+
   const byCatThenStatus = (a: ScheduleRow, b: ScheduleRow) => {
+    const timeDiff = timeFirst(a, b);
+    if (timeDiff !== 0) return timeDiff;
     const orderA = lookupCategory(categories, a.category_id).sortOrder ?? 9999;
     const orderB = lookupCategory(categories, b.category_id).sortOrder ?? 9999;
     if (orderA !== orderB) return orderA - orderB;
@@ -361,7 +371,7 @@ function buildDaySections(schedules: ScheduleRow[], categories: CategoryRow[]): 
   // 3. 나머지 → 최상위 카테고리별 그룹
   const regular = schedules
     .filter((s) => !isEvent(s) && !isMultiDaySchedule(s) && !s.important)
-    .sort(compareByStatus);
+    .sort((a, b) => timeFirst(a, b) || compareByStatus(a, b));
 
   const grouped = new Map<string, ScheduleRow[]>();
   for (const s of regular) {

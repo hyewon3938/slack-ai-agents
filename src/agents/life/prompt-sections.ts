@@ -33,7 +33,7 @@ export const CONVERSATION_SECTION = `## 대화 방식
 
 /** DB 스키마 */
 export const DB_SCHEMA_SECTION = `## DB 스키마 (모든 테이블에 id SERIAL PK, created_at TIMESTAMPTZ, user_id INTEGER 있음)
-- schedules: user_id, title, date(DATE), end_date, status(todo/in-progress/done/cancelled), category_id(FK → categories.id, NULL 가능), memo, important(bool)
+- schedules: user_id, title, date(DATE), end_date, status(todo/in-progress/done/cancelled), category_id(FK → categories.id, NULL 가능), memo, important(bool), start_time(TIME, NULL 가능, 여러 날 일정이면 시작일의 시각), end_time(TIME, NULL 가능, start_time이 있을 때만, 여러 날 일정이면 끝 날의 시각)
 - categories: user_id, name(UNIQUE), type('task'/'event'), color, sort_order, parent_id(FK → categories.id, 최상위면 NULL)
 - routine_templates: user_id, name, time_slot(낮/밤), frequency(매일/격일/3일마다/주1회), active, tracking_mode(scheduled=주기형/free=자율)
 - routine_records: user_id, template_id(FK), date, completed, completed_at(완료 시점), memo, entry_type(scheduled/free)

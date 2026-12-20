@@ -7,7 +7,7 @@ import {
   recordDeleteReason,
   validateCategoryOwnership,
 } from '@/features/schedule/lib/queries';
-import { isValidStatus } from '@/features/schedule/lib/types';
+import { isValidStatus, validateScheduleTimes } from '@/features/schedule/lib/types';
 import { isDeleteReasonCategory, type DeleteReason } from '@/features/schedule/lib/delete-reasons';
 import { parseRouteId, validateFields } from '@/lib/validation';
 
@@ -49,6 +49,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       category_id: number | null;
       memo: string | null;
       important: boolean;
+      start_time: string | null;
+      end_time: string | null;
     }>;
 
     const lengthError = validateFields([
@@ -61,6 +63,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (body.status !== undefined && !isValidStatus(body.status)) {
       return NextResponse.json({ error: '유효하지 않은 상태값이야' }, { status: 400 });
+    }
+
+    const timeError = validateScheduleTimes(body);
+    if (timeError) {
+      return NextResponse.json({ error: timeError }, { status: 400 });
+    }
+    // 끝 시각만 남는 수정은 DB CHECK에 걸리므로 요청 단계에서 정리한다.
+    // 시작 시각을 지우면 끝 시각도 지우고, 끝 시각은 시작 시각과 함께 받는다.
+    if (body.start_time === null && body.end_time === undefined) {
+      body.end_time = null;
+    }
+    if (body.end_time != null && body.start_time === undefined) {
+      return NextResponse.json({ error: '끝 시각은 시작 시각과 함께 보내야 해' }, { status: 400 });
     }
 
     if (body.category_id != null) {

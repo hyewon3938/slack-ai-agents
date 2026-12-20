@@ -35,6 +35,8 @@ const SCHEDULE_ROW: ScheduleRow = {
   category_id: null,
   memo: null,
   important: false,
+  start_time: null,
+  end_time: null,
 };
 
 beforeEach(() => {
@@ -177,6 +179,51 @@ describe('PATCH /api/schedules/[id]', () => {
 
   it('유효하지 않은 상태값은 400이고 수정하지 않는다', async () => {
     const res = await PATCH(jsonRequest('PATCH', PATH, { status: 'archived' }), idParams('42'));
+
+    expect(res.status).toBe(400);
+    expect(updateSchedule).not.toHaveBeenCalled();
+  });
+
+  it('시각 형식이 틀리면 400이고 수정하지 않는다', async () => {
+    const res = await PATCH(jsonRequest('PATCH', PATH, { start_time: '9시' }), idParams('42'));
+
+    expect(res.status).toBe(400);
+    expect(updateSchedule).not.toHaveBeenCalled();
+  });
+
+  it('시작·끝 시각을 함께 보내면 그대로 수정한다', async () => {
+    vi.mocked(updateSchedule).mockResolvedValue({
+      ...SCHEDULE_ROW,
+      start_time: '14:00',
+      end_time: '15:30',
+    });
+
+    const res = await PATCH(
+      jsonRequest('PATCH', PATH, { start_time: '14:00', end_time: '15:30' }),
+      idParams('42'),
+    );
+
+    expect(res.status).toBe(200);
+    expect(updateSchedule).toHaveBeenCalledWith(USER_ID, 42, {
+      start_time: '14:00',
+      end_time: '15:30',
+    });
+  });
+
+  it('시작 시각만 지우면 끝 시각도 함께 지운다', async () => {
+    vi.mocked(updateSchedule).mockResolvedValue(SCHEDULE_ROW);
+
+    const res = await PATCH(jsonRequest('PATCH', PATH, { start_time: null }), idParams('42'));
+
+    expect(res.status).toBe(200);
+    expect(updateSchedule).toHaveBeenCalledWith(USER_ID, 42, {
+      start_time: null,
+      end_time: null,
+    });
+  });
+
+  it('끝 시각만 보내면 400이고 수정하지 않는다', async () => {
+    const res = await PATCH(jsonRequest('PATCH', PATH, { end_time: '15:00' }), idParams('42'));
 
     expect(res.status).toBe(400);
     expect(updateSchedule).not.toHaveBeenCalled();
