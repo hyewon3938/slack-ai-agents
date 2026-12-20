@@ -1,85 +1,37 @@
 'use client';
 
 import { Suspense, useState, useCallback, useMemo } from 'react';
-import type { ReactNode } from 'react';
-import { format, startOfWeek, endOfWeek } from 'date-fns';
-import { ko } from 'date-fns/locale';
+import { format } from 'date-fns';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { WEEK_START } from '@/features/schedule/lib/calendar-utils';
-import {
-  getCalendarRange,
-  getInitialView,
-} from '@/features/schedule/hooks/use-calendar-navigation';
+import { getInitialView } from '@/features/schedule/hooks/use-calendar-navigation';
 import { useSchedules } from '@/features/schedule/hooks/use-schedules';
 import { TabsSkeleton, ListSkeleton } from '@/components/ui/skeleton';
 import { CalendarHeader } from '@/features/schedule/components/calendar-header';
 import { MonthView } from '@/features/schedule/components/month-view';
-import { DayDetailPanel } from '@/features/schedule/components/day-detail-panel';
 import { WeekView } from '@/features/schedule/components/week-view';
-import { DayView, PillarBox, countDayTasks } from '@/features/schedule/components/day-view';
+import { DayView } from '@/features/schedule/components/day-view';
 import { FilterPopover } from '@/features/schedule/components/filter-popover';
 import type { ScheduleActionHandlers } from '@/features/schedule/components/action-menu';
 import { useBacklogList } from '@/features/schedule/hooks/use-backlog-list';
-import type { ScheduleRow } from '@/features/schedule/lib/types';
-import type { CategoryRow } from '@/lib/types';
 import { DndCalendar } from '@/features/schedule/components/dnd-calendar';
 import { MoveToast } from '@/features/schedule/components/move-toast';
 import { useUndoShortcut } from '@/features/schedule/hooks/use-undo-shortcut';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Modal } from '@/components/ui/modal';
 import { ScheduleForm } from '@/features/schedule/components/schedule-form';
 import { DeleteReasonModal } from '@/features/schedule/components/delete-reason-modal';
 import { RecurrenceProvider } from '@/features/schedule/components/recurrence-context';
 import type { CalendarView } from '@/features/schedule/components/calendar-header';
-
-interface HeaderTitle {
-  title: ReactNode;
-  mobileTitle: string;
-  range?: ReactNode;
-}
-
-/** 헤더 제목 — 월·주는 연월, 주는 날짜 범위를 덧붙이고, 일은 날짜와 일진, 완료 수 */
-function getHeaderTitle(
-  view: CalendarView,
-  currentDate: Date,
-  schedules: ScheduleRow[],
-  categories: CategoryRow[],
-): HeaderTitle {
-  const monthTitle = format(currentDate, 'yyyy년 M월', { locale: ko });
-  if (view === 'week') {
-    const ws = startOfWeek(currentDate, { weekStartsOn: WEEK_START });
-    const we = endOfWeek(currentDate, { weekStartsOn: WEEK_START });
-    return {
-      title: monthTitle,
-      mobileTitle: monthTitle,
-      range: `${format(ws, 'M/d')} – ${format(we, 'M/d')}`,
-    };
-  }
-  if (view === 'day') {
-    const dateStr = format(currentDate, 'yyyy-MM-dd');
-    const { done, total } = countDayTasks(schedules, categories, dateStr);
-    return {
-      title: (
-        <>
-          {format(currentDate, 'M월 d일 EEEE', { locale: ko })}
-          <PillarBox dateStr={dateStr} />
-        </>
-      ),
-      mobileTitle: format(currentDate, 'M월 d일', { locale: ko }),
-      range: total > 0 ? `${done}/${total} 완료` : undefined,
-    };
-  }
-  return { title: monthTitle, mobileTitle: monthTitle };
-}
-
-/** 지금 보는 기간에 걸친 일정 수 — 필터 팝오버의 "N개 중 M개 표시"에 쓴다 */
-function countInView(view: CalendarView, currentDate: Date, list: ScheduleRow[]): number {
-  const { from, to } =
-    view === 'day'
-      ? { from: format(currentDate, 'yyyy-MM-dd'), to: format(currentDate, 'yyyy-MM-dd') }
-      : getCalendarRange(view, currentDate);
-  return list.filter((s) => s.date && s.date <= to && (s.end_date ?? s.date) >= from).length;
-}
+import {
+  getHeaderTitle,
+  countInView,
+} from '@/features/schedule/components/calendar-header-title';
+import {
+  CalendarSidePanel,
+  CalendarSideSheets,
+} from '@/features/schedule/components/calendar-side-panels';
+import { OverdueToast } from '@/features/schedule/components/overdue-toast';
+import { useOverdue } from '@/features/schedule/hooks/use-overdue';
+import { getTodayISO } from '@/lib/kst';
 
 export default function CalendarPage() {
   return (
@@ -202,6 +154,8 @@ function CalendarContent() {
     (b) => !schedules.some((s) => s.id === b.id && s.date),
   );
 
+  const overdue = useOverdue({ schedules, onChanged: refresh });
+
   const header = getHeaderTitle(view, currentDate, filteredSchedules, categories);
 
   if (loading) {
@@ -220,6 +174,26 @@ function CalendarContent() {
   const deletingOccurrence =
     deleteTarget !== null &&
     schedules.some((s) => s.id === deleteTarget && s.recurrence_id != null);
+  // 오른쪽 칸은 밀린 일 패널이 먼저이고, 월 보기에서 날짜를 고르면 그 날 일정을 보여 준다
+  const dayDetailDate = view === 'month' ? selectedDate : null;
+  const hasSidePanel = overdue.open || !!dayDetailDate;
+  const sidePanelProps = {
+    categories,
+    dayDetail: {
+      dateStr: dayDetailDate,
+      schedules: filteredSchedules,
+      onScheduleClick: setEditingSchedule,
+      onStatusChange: handleStatusChange,
+      onClose: () => selectedDate && handleSelectDate(selectedDate),
+    },
+    overdue: {
+      open: overdue.open,
+      items: overdue.items,
+      today: getTodayISO(),
+      onApply: overdue.apply,
+      onClose: () => overdue.setOpen(false),
+    },
+  };
   const editingRecurrence =
     editingSchedule?.recurrence_id != null
       ? (recurrenceMap.get(editingSchedule.recurrence_id) ?? null)
@@ -237,6 +211,9 @@ function CalendarContent() {
         onNext={handleNext}
         onToday={handleToday}
         onAdd={() => setShowCreateModal(true)}
+        overdueCount={overdue.count}
+        overdueOpen={overdue.open}
+        onOverdueClick={() => overdue.setOpen(!overdue.open)}
         renderFilter={(iconOnly) => (
           <FilterPopover
             iconOnly={iconOnly}
@@ -256,11 +233,13 @@ function CalendarContent() {
 
       <DndCalendar schedules={filteredSchedules} onMove={handleMove}>
         <div
-          className={`md:flex md:flex-1 md:min-h-0 ${view === 'month' && selectedDate ? '' : 'md:flex-col'}`}
+          className={`md:flex md:flex-1 md:min-h-0 ${hasSidePanel ? '' : 'md:flex-col'}`}
         >
           <div
             className={
-              view === 'month' && selectedDate ? 'flex-1' : 'md:flex md:flex-1 md:flex-col'
+              hasSidePanel && view === 'month'
+                ? 'flex-1'
+                : 'md:flex md:min-w-0 md:flex-1 md:flex-col'
             }
           >
             {view === 'month' && (
@@ -299,39 +278,13 @@ function CalendarContent() {
             )}
           </div>
 
-          {/* 데스크탑: 사이드 패널 */}
-          {view === 'month' && selectedDate && (
-            <div className="hidden md:sticky md:top-0 md:block md:max-h-[calc(100vh-160px)] md:w-80 md:shrink-0 md:self-stretch md:overflow-y-auto">
-              <DayDetailPanel
-                dateStr={selectedDate}
-                schedules={filteredSchedules}
-                categories={categories}
-                onScheduleClick={setEditingSchedule}
-                onStatusChange={handleStatusChange}
-                onClose={() => handleSelectDate(selectedDate)}
-              />
-            </div>
-          )}
+          {/* 데스크톱: 오른쪽 칸 */}
+          <CalendarSidePanel {...sidePanelProps} />
         </div>
       </DndCalendar>
 
-      {/* 모바일: 바텀시트 */}
-      <BottomSheet
-        open={view === 'month' && !!selectedDate}
-        onClose={() => selectedDate && handleSelectDate(selectedDate)}
-      >
-        {selectedDate && (
-          <DayDetailPanel
-            dateStr={selectedDate}
-            schedules={filteredSchedules}
-            categories={categories}
-            onScheduleClick={setEditingSchedule}
-            onStatusChange={handleStatusChange}
-            onClose={() => handleSelectDate(selectedDate)}
-            variant="sheet"
-          />
-        )}
-      </BottomSheet>
+      {/* 폰: 바텀시트 */}
+      <CalendarSideSheets {...sidePanelProps} />
 
       {/* 생성 모달 */}
       <Modal
@@ -383,6 +336,12 @@ function CalendarContent() {
       />
 
       <MoveToast toast={toast} onUndo={undoLastMove} onDismiss={dismissToast} />
+      <OverdueToast
+        toast={overdue.toast}
+        onUndo={overdue.undoLast}
+        onDismiss={overdue.dismissToast}
+        sheetOpen={overdue.open}
+      />
     </RecurrenceProvider>
   );
 }

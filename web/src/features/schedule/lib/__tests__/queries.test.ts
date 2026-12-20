@@ -10,6 +10,8 @@ import type { QueryResult } from '@/lib/db';
 import {
   updateSchedule,
   deleteSchedule,
+  queryOverdueSchedules,
+  bulkUpdateSchedules,
   recordDeleteReason,
   queryCategories,
   createCategory,
@@ -237,5 +239,38 @@ describe('reorderCategories', () => {
     expect(sql).toContain('UNNEST($1::int[], $2::int[])');
     expect(sql).toContain('c.user_id = $3');
     expect(params).toEqual([[3, 1], [1, 2], 7]);
+  });
+});
+
+describe('queryOverdueSchedules — 밀린 일 정의 (#711)', () => {
+  it('봇 countOverdueTasks와 같은 조건을 쓰고 user_id·오늘을 넘긴다', async () => {
+    vi.mocked(query).mockResolvedValue(empty);
+
+    await queryOverdueSchedules(7, '2026-03-10');
+
+    const [sql, params] = lastQueryCall();
+    expect(sql).toContain("s.status = 'todo' AND s.date IS NOT NULL");
+    expect(sql).toContain('COALESCE(s.end_date, s.date) < $2');
+    expect(sql).toContain("COALESCE(c.type, p.type, 'task') = 'task'");
+    expect(sql).toContain('s.user_id = $1');
+    // 미룬 횟수는 같은 사용자 기록 가운데 뒤로 옮긴 날짜 변경만 센다
+    expect(sql).toContain('sc.user_id = s.user_id');
+    expect(sql).toContain("(sc.after_value->>'date')::date > (sc.before_value->>'date')::date");
+    expect(params).toEqual([7, '2026-03-10']);
+  });
+});
+
+describe('bulkUpdateSchedules — 일괄 변경 (#711)', () => {
+  it('한 문장으로 바꾸고 user_id로 범위를 좁힌다', async () => {
+    vi.mocked(query).mockResolvedValue({ rows: [{ id: 3 }], rowCount: 1 });
+    const updates = [{ id: 3, date: null, end_date: null, status: 'todo' as const }];
+
+    const ids = await bulkUpdateSchedules(7, updates);
+
+    const [sql, params] = lastQueryCall();
+    expect(sql).toContain('jsonb_to_recordset($2::jsonb)');
+    expect(sql).toContain('WHERE s.user_id = $1 AND s.id = v.id');
+    expect(params).toEqual([7, JSON.stringify(updates)]);
+    expect(ids).toEqual([3]);
   });
 });

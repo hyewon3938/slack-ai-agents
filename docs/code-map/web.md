@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`web/src/` 아래 소스 파일 219개, 24905줄이고 테스트 파일은 67개다. 줄 수는 테스트를 뺀 값이다.
+`web/src/` 아래 소스 파일 229개, 26089줄이고 테스트 파일은 68개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
@@ -308,7 +308,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `route.ts` | 111 |  | function: `GET`, `POST`<br>const: `dynamic` |
+| `route.ts` | 120 |  | function: `GET`, `POST`<br>const: `dynamic` |
 
 ## `web/src/app/api/schedules/[id]`
 
@@ -317,6 +317,12 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `route.ts` | 150 |  | function: `GET`, `PATCH`, `DELETE`<br>const: `dynamic` |
 
 테스트 파일 1개
+
+## `web/src/app/api/schedules/bulk`
+
+| 파일 | 줄 수 | 역할 | export |
+| --- | ---: | --- | --- |
+| `route.ts` | 25 |  | function: `PATCH`<br>const: `dynamic` |
 
 ## `web/src/app/api/sleep/dashboard`
 
@@ -452,7 +458,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 
 | 파일 | 줄 수 | 역할 | export |
 | --- | ---: | --- | --- |
-| `page.tsx` | 388 |  | function: `default CalendarPage` |
+| `page.tsx` | 347 |  | function: `default CalendarPage` |
 
 ## `web/src/app/schedules/categories`
 
@@ -624,7 +630,9 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | --- | ---: | --- | --- |
 | `action-menu.tsx` | 133 |  | function: `ActionMenu`<br>type: `ScheduleActionHandlers` |
 | `backlog-panel.tsx` | 184 |  | function: `BacklogPanel` |
-| `calendar-header.tsx` | 173 |  | function: `CalendarHeader`<br>type: `CalendarView` |
+| `calendar-header-title.tsx` | 62 |  | function: `getHeaderTitle`, `countInView`<br>type: `HeaderTitle` |
+| `calendar-header.tsx` | 241 |  | function: `CalendarHeader`<br>type: `CalendarView` |
+| `calendar-side-panels.tsx` | 97 |  | function: `CalendarSidePanel`, `CalendarSideSheets` |
 | `categories-panel.tsx` | 489 |  | function: `CategoriesPanel` |
 | `category-badge.tsx` | 14 |  | function: `CategoryBadge` |
 | `category-panel-parts.tsx` | 58 |  | function: `CategoryBadge`, `TypeBadge`, `TypeSelector` |
@@ -637,10 +645,15 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `filter-popover.tsx` | 215 |  | function: `FilterPopover`<br>type: `FilterPopoverProps` |
 | `month-view.tsx` | 254 |  | function: `MonthView` |
 | `move-toast.tsx` | 63 |  | function: `MoveToast` |
+| `overdue-action-bar.tsx` | 106 |  | function: `OverdueActionBar` |
+| `overdue-date-picker.tsx` | 149 |  | function: `OverdueDatePicker` |
+| `overdue-item-row.tsx` | 112 |  | function: `Checkbox`, `OverdueItemRow` |
+| `overdue-panel.tsx` | 160 |  | function: `OverduePanel` |
+| `overdue-toast.tsx` | 64 |  | function: `OverdueToast` |
 | `recurrence-context.tsx` | 33 | 캘린더 화면의 반복 규칙 목록을 카드까지 내려 주는 context. | function: `useScheduleRecurrence`, `RepeatIcon`<br>const: `RecurrenceProvider` |
 | `recurrence-fields.tsx` | 266 |  | function: `weekdayOf`, `dayOf`, `patternForKind`, `RecurrencePatternFields`, `isPatternComplete`, `ScopeDialog`, `EndRecurrenceDialog` |
 | `saju-pillar-label.tsx` | 44 |  | function: `SajuPillarLabel` |
-| `schedule-card.tsx` | 301 |  | function: `CalendarIcon`, `ScheduleCard` |
+| `schedule-card.tsx` | 300 |  | function: `CalendarIcon`, `ScheduleCard` |
 | `schedule-form.tsx` | 728 |  | function: `ScheduleForm` |
 | `sortable-category-item.tsx` | 136 |  | function: `SortableCategoryItem` |
 | `status-badge.tsx` | 21 |  | function: `StatusBadge` |
@@ -656,6 +669,7 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `use-backlog-list.ts` | 47 |  | function: `useBacklogList` |
 | `use-backlog.ts` | 149 |  | function: `useBacklog` |
 | `use-calendar-navigation.ts` | 129 | 캘린더 보기 방식과 기준 날짜, 선택한 날짜를 관리하고 조회할 날짜 범위를 계산한다. | function: `getInitialView`, `getCalendarRange`, `useCalendarNavigation` |
+| `use-overdue.ts` | 147 |  | function: `useOverdue`<br>type: `OverdueToastState` |
 | `use-recurrence-actions.ts` | 118 | 반복 규칙 만들기, 회차 저장, 반복 끝내기·다시 시작 (#708). | function: `planOccurrenceSave`, `useRecurrenceActions` |
 | `use-schedule-filters.ts` | 97 | 캘린더의 카테고리·상태 필터 선택을 관리하고 필터를 적용한 일정 목록을 돌려준다. | function: `useScheduleFilters` |
 | `use-schedule-moves.ts` | 129 | 일정 날짜 이동과 되돌리기, 그 결과를 알리는 토스트를 관리한다. | function: `useScheduleMoves`<br>type: `MoveToastState` |
@@ -671,10 +685,11 @@ API 라우트의 URL과 인증은 `web-api.md`에 따로 정리했다.
 | `calendar-utils.ts` | 121 |  | function: `computeWeekLayout`<br>const: `WEEK_START`<br>type: `WeekSpan`, `WeekLayout`, `WeekLayoutOptions` |
 | `date-move.ts` | 75 |  | function: `isSameRange`, `computeDragResult`, `formatRangeLabel`<br>const: `UNDO_LIMIT`<br>type: `DragType`, `DateRange`, `MoveEntry` |
 | `delete-reasons.ts` | 21 |  | function: `isDeleteReasonCategory`<br>const: `DELETE_REASONS`<br>type: `DeleteReasonCategory`, `DeleteReason` |
-| `queries.ts` | 434 |  | function: `querySchedulesByRange`, `queryBacklogSchedules`, `queryScheduleById`, `createSchedule`, `updateSchedule`, `deleteSchedule`, `recordDeleteReason`, `queryRecurrences`, `queryRecurrenceById`, `createRecurrence`, `updateRecurrence`, `queryCategories`, `createCategory`, `updateCategory`, `queryCategoryUsage`, `deleteCategory`, `reorderCategories`, `validateCategoryOwnership`<br>type: `RecurrenceInput`, `RecurrenceUpdate` |
+| `overdue.ts` | 178 |  | function: `resolveCategoryType`, `isOverdueSchedule`, `groupOverdue`, `daysOverdue`, `buildOverdueUpdates`, `countOlderOccurrences`, `parseBulkUpdates`<br>const: `POSTPONE_MARK_THRESHOLD`, `BULK_UPDATE_LIMIT`<br>type: `OverdueRow`, `OverdueItem`, `OverdueAction`, `BulkScheduleUpdate` |
+| `queries.ts` | 483 |  | function: `querySchedulesByRange`, `queryBacklogSchedules`, `queryOverdueSchedules`, `queryScheduleById`, `createSchedule`, `updateSchedule`, `bulkUpdateSchedules`, `deleteSchedule`, `recordDeleteReason`, `queryRecurrences`, `queryRecurrenceById`, `createRecurrence`, `updateRecurrence`, `queryCategories`, `createCategory`, `updateCategory`, `queryCategoryUsage`, `deleteCategory`, `reorderCategories`, `validateCategoryOwnership`<br>type: `RecurrenceInput`, `RecurrenceUpdate` |
 | `types.ts` | 333 |  | function: `isRecurrenceKind`, `formatRecurrence`, `validateRecurrencePattern`, `normalizeRecurrencePattern`, `isOccurrenceContentChanged`, `isSamePattern`, `withRo`, `isValidStatus`, `compareByStatus`, `isMultiDaySchedule`, `isValidTime`, `validateScheduleTimes`, `formatScheduleTime`, `compareByStartTime`, `lookupCategory`, `getScheduleType`, `getScheduleTopCategoryName`, `compareSchedulePriority`<br>const: `RECURRENCE_KINDS`, `RECURRENCE_KIND_LABELS`, `WEEKDAY_LABELS`, `SCHEDULE_STATUSES`, `STATUS_LABELS`, `NEXT_STATUS`<br>type: `ScheduleRow`, `RecurrenceKind`, `RecurrenceRow`, `RecurrencePattern`, `RecurrenceScope`, `OccurrenceSubmit`, `ScheduleStatus` |
 
-테스트 파일 5개
+테스트 파일 6개
 
 ## `web/src/features/sleep/components`
 

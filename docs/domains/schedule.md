@@ -75,6 +75,8 @@ ORDER BY
 | Method | Path | 설명 |
 |--------|------|------|
 | GET | `/api/schedules?from=&to=` | 날짜 범위 일정 조회 (캘린더용) |
+| GET | `/api/schedules?overdue=true` | 밀린 일 조회, 행마다 뒤로 미룬 횟수 `postpone_count`를 붙인다 |
+| PATCH | `/api/schedules/bulk` | 여러 일정의 날짜·끝 날짜·상태를 한 번에 바꾼다 (밀린 일 묶음 적용과 되돌리기, 한 번에 200개까지) |
 | POST | `/api/schedules` | 일정 생성 |
 | PATCH | `/api/schedules/[id]` | 일정 수정 (부분 업데이트) |
 | DELETE | `/api/schedules/[id]` | 일정 삭제 (body로 사유 전달 — 삭제 후 tombstone enrichment) |
@@ -93,7 +95,14 @@ ORDER BY
 ```
 features/schedule/
 ├── components/
-│   ├── calendar-header.tsx     # 뷰 전환(월/주/일) + 날짜 네비게이션
+│   ├── calendar-header.tsx     # 뷰 전환(월/주/일) + 날짜 네비게이션 + 밀린 일 버튼
+│   ├── calendar-header-title.tsx # 보기별 헤더 제목과 보이는 범위의 완료 수
+│   ├── calendar-side-panels.tsx # 데스크톱 오른쪽 패널과 폰 바텀시트 (날짜 상세·밀린 일)
+│   ├── overdue-panel.tsx       # 밀린 일 목록과 여러 개 고르기
+│   ├── overdue-item-row.tsx    # 밀린 일 한 줄 (미룬 횟수 표시, 반복 회차 수)
+│   ├── overdue-action-bar.tsx  # 선택 수와 오늘·내일·날짜·백로그·취소 버튼
+│   ├── overdue-date-picker.tsx # 밀린 일을 옮길 날짜 고르는 창
+│   ├── overdue-toast.tsx       # 밀린 일 묶음 적용 결과 토스트 (되돌리기 버튼 포함)
 │   ├── filter-popover.tsx      # 상태·카테고리 필터 팝오버 (헤더의 필터 버튼)
 │   ├── month-view.tsx          # 월간 캘린더 뷰
 │   ├── week-view.tsx           # 주간 캘린더 뷰
@@ -117,6 +126,7 @@ features/schedule/
 │   ├── use-schedule-filters.ts # 카테고리·상태 필터와 필터 적용 목록
 │   ├── use-schedule-moves.ts   # 날짜 이동, 되돌리기 기록, 결과 토스트
 │   ├── use-recurrence-actions.ts # 반복 규칙 만들기, 회차 저장 요청 결정, 반복 끝내기·다시 시작
+│   ├── use-overdue.ts          # 밀린 일 조회, 패널 열림, 묶음 적용과 되돌리기
 │   ├── use-backlog.ts          # 백로그(날짜 미지정) 일정 관리
 │   ├── use-backlog-list.ts     # 일간 뷰 옆 백로그 목록과 이 날로 지정
 │   └── use-undo-shortcut.ts    # Ctrl+Z / Cmd+Z 되돌리기 단축키
@@ -125,6 +135,7 @@ features/schedule/
     ├── queries.ts              # 서버 사이드 DB 쿼리 (query, queryOne)
     ├── calendar-utils.ts       # 캘린더 유틸 (WEEK_START 등)
     ├── date-move.ts            # 드래그 결과 날짜 범위 계산 (이동·양쪽 핸들 조절)
+    ├── overdue.ts              # 밀린 일 판정, 반복 회차 묶기, 묶음 변경 목록 만들기와 요청 검증
     ├── delete-reasons.ts       # 삭제 사유 고정 어휘 5종 (코드·라벨, 마이그 106 CHECK와 동기)
     └── __tests__/              # 테스트
 ```
@@ -197,10 +208,12 @@ features/schedule/
 - 백로그에서 날짜 지정으로 이동 가능, 반대도 가능 (`handleMoveToBacklog`)
 
 ### 밀린 일정 (overdue)
-- 정의: `status='todo'` + 과거 날짜(`date < today`, `date IS NULL` 제외) + **task 타입만**
+- 정의: `status='todo'`이고 날짜가 있으며 끝난 날(`COALESCE(end_date, date)`)이 KST 오늘보다 앞인 **task 타입** 일정. 여러 날 일정은 마지막 날이 지나야 밀린 일이 된다
 - event 타입(약속·여행·정보 등)은 완료 체크 대상이 아니라 `status='todo'`로 영구 잔존 → 날짜만 과거로 밀려 무한 카운트됨. 따라서 밀린 일정 집계에서 제외
 - `category_type`은 child 우선(`c.type`), 없으면 parent(`p.type`), 둘 다 없으면 `'task'` (`COALESCE(c.type, p.type, 'task') = 'task'`)
-- **단일 소스**: `src/shared/life/queries-schedule.ts`의 `countOverdueTasks(today, userId)` — 아침 크론 잔소리(insights `detectOverdue`)와 일정 맥락(`queryScheduleContext`)이 공유. 정의가 두 곳에 갈라져 event 타입이 오집계되던 문제를 헬퍼 단일화로 해소
+- 같은 반복 규칙의 밀린 회차는 한 줄로 묶어 1개로 센다. 매일 반복을 며칠 놓쳐도 할 일 하나를 놓친 것으로 보여 주려는 것이다
+- **봇**: `src/shared/life/queries-schedule.ts`의 `countOverdueTasks(today, userId)` 하나로 센다. 아침 크론 잔소리(insights `detectOverdue`)와 일정 맥락(`queryScheduleContext`)이 이 함수를 같이 쓴다
+- **웹**: 같은 조건을 `lib/queries.ts`의 `queryOverdueSchedules`(밀린 일 조회)와 `lib/overdue.ts`의 `isOverdueSchedule`(카드의 밀린 일 표시)에 적어 두었고, 반복 회차 묶기는 `groupOverdue`가 한다. 봇 요약의 개수와 웹 밀린 일 버튼의 개수가 같아야 한다
 
 ## 메뉴 구조와 디자인 토큰 (#675)
 
@@ -259,7 +272,17 @@ features/schedule/
 
 ### 밀린 일 패널
 
-> TODO(`/build`): 구현 후 본문 채우기
+캘린더 헤더의 밀린 일 버튼으로 지난 할 일을 모아 보고, 여러 개를 골라 한 번에 옮기거나 취소한다([#711](https://github.com/hyewon3938/slack-ai-agents/issues/711)). 밀린 일의 정의와 반복 회차 묶기는 위 밀린 일정 절과 같다.
+
+- **버튼**: 월·주·일 보기 모두 헤더에 시계 아이콘과 개수를 보여 주고, 밀린 일이 없으면 숨긴다. 데스크톱은 화면 폭이 `xl` 이상일 때만 밀린 일 글자를 붙이고, 폰은 아이콘과 숫자만 보여 준다. 폰 헤더는 버튼이 들어가 좁아서 올해 날짜면 제목에서 연도를 뺀다.
+- **열기**: 데스크톱은 캘린더 오른쪽 패널, 폰은 공용 `BottomSheet`로 연다. 날짜 상세 패널과 같은 자리를 쓰고, 밀린 일 패널이 열려 있으면 그쪽을 먼저 보여 준다. 패널을 연 채로 월·주·일 보기를 바꿔도 패널은 그대로 둔다.
+- **목록**: 끝난 날이 이른 순서로 늘어놓고, 줄마다 카테고리, 날짜나 기간, 며칠 지났는지를 보여 준다. 반복 회차는 마지막 회차를 보여 주고 앞에 놓친 회차 수를 함께 적는다. 뒤로 미룬 횟수가 3번 이상(`POSTPONE_MARK_THRESHOLD`)이면 미룬 횟수 표시를 단다.
+- **미룬 횟수**: `schedule_changes`의 `date_changed` 행 가운데 바꾼 뒤 날짜가 바꾸기 전 날짜보다 뒤인 행을 센다. 앞으로 당긴 변경과 백로그를 오간 변경은 세지 않는다.
+- **고르기와 동작**: 줄을 눌러 고르고 전체 선택으로 한 번에 고를 수 있다. 동작은 오늘, 내일, 날짜 고르기, 백로그, 취소 5가지다. 날짜로 옮기면 시작 날짜를 그날로 바꾸고 여러 날 일정은 기간 길이를 유지하며, 상태는 `todo`로 둔다.
+- **반복 회차**: 오늘·내일·날짜·백로그를 고르면 마지막 회차만 옮기고 앞 회차는 취소하고, 취소를 고르면 묶인 회차를 모두 취소한다. 앞 회차가 함께 취소될 때는 동작 막대 위에 몇 개가 함께 취소되는지 알린다.
+- **적용과 되돌리기**: `buildOverdueUpdates`가 바꿀 행 목록과 바꾸기 전 값을 함께 만들고, `PATCH /api/schedules/bulk`로 한 번에 보낸다. API는 `parseBulkUpdates`로 id, 날짜, 끝 날짜, 상태를 검증한 뒤 로그인한 사용자의 일정만 바꾼다. 적용하면 5초 동안 결과 토스트를 띄우고, 되돌리기를 누르면 바꾸기 전 값을 같은 API로 다시 보낸다. 폰에서 바텀시트가 열려 있으면 토스트를 화면 위쪽에 띄워 동작 막대를 가리지 않게 했다.
+- **갱신**: 캘린더 일정이 바뀔 때와 패널을 열 때 밀린 일을 다시 받고, 묶음을 적용한 뒤에는 캘린더 일정도 다시 받는다.
+- **한계**: 날짜를 옮겼다가 되돌려도 미룬 횟수는 1 남는다. 매일 반복의 마지막 회차를 오늘로 옮기면 오늘 회차와 같은 제목의 일정이 2개가 될 수 있고, 이 경우는 그대로 둔다.
 
 ### 라이트·다크 전환
 

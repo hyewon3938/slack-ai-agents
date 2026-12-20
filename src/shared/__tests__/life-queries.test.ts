@@ -324,7 +324,9 @@ describe('countOverdueTasks', () => {
     const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("COALESCE(c.type, p.type, 'task') = 'task'");
     expect(sql).toContain("s.status = 'todo'");
-    expect(sql).toContain('s.date < $1');
+    // 여러 날 일정은 끝난 날 기준, 반복 회차는 규칙마다 1개 — 웹 밀린 일 버튼과 같은 정의(#711)
+    expect(sql).toContain('COALESCE(s.end_date, s.date) < $1');
+    expect(sql).toContain("'r' || s.recurrence_id");
     expect(params).toEqual(['2026-03-08', TEST_USER_ID]);
   });
 

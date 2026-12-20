@@ -52,7 +52,7 @@ const setupQueryMock = (overrides: Record<string, MockRow[]> = {}): void => {
     // schedule
     "status != 'cancelled'.*end_date.*\\$2\\)": [{ total: '0', incomplete: '0' }],
     'date.*\\+ 1.*end_date': [{ count: '0' }],
-    "status = 'todo'.*date < ": [{ count: '0' }],
+    "status = 'todo'.*COALESCE\\(s.end_date, s.date\\) < ": [{ count: '0' }],
     "date IS NULL.*status = 'todo'": [{ count: '0' }],
     // diary
     'diary_entries.*date IN': [],
@@ -106,7 +106,7 @@ describe('buildLifeContext', () => {
       'AVG.*daily_rate': [{ avg_rate: '72' }],
       "status != 'cancelled'.*end_date.*\\$2\\)": [{ total: '5', incomplete: '3' }],
       'date.*\\+ 1.*end_date': [{ count: '2' }],
-      "status = 'todo'.*date < ": [{ count: '1' }],
+      "status = 'todo'.*COALESCE\\(s.end_date, s.date\\) < ": [{ count: '1' }],
       "date IS NULL.*status = 'todo'": [{ count: '13' }],
     });
 

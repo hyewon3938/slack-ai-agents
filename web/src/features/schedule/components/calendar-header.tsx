@@ -19,6 +19,11 @@ interface CalendarHeaderProps {
   onAdd: () => void;
   /** 필터 버튼과 팝오버. iconOnly 여부를 받아 데스크톱·폰에 각각 그린다 */
   renderFilter?: (iconOnly: boolean) => ReactNode;
+  /** 밀린 일 개수. 0이면 버튼을 숨긴다 (#711) */
+  overdueCount?: number;
+  /** 밀린 일 패널이 열려 있는지 */
+  overdueOpen?: boolean;
+  onOverdueClick?: () => void;
 }
 
 const VIEWS: { key: CalendarView; label: string }[] = [
@@ -50,6 +55,54 @@ function Icon({ d, size = 18 }: { d: string; size?: number }) {
 const PREV = 'M15 6l-6 6 6 6';
 const NEXT = 'M9 6l6 6-6 6';
 const PLUS = 'M12 5v14M5 12h14';
+
+/** 밀린 일 패널을 여닫는 버튼. 데스크톱은 문구와 숫자, 폰은 아이콘과 숫자 */
+function OverdueButton({
+  count,
+  open,
+  compact,
+  onClick,
+}: {
+  count: number;
+  open: boolean;
+  compact: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={open}
+      aria-label={`밀린 일 ${count}개`}
+      title={`밀린 일 ${count}개`}
+      className={`inline-flex h-7 shrink-0 items-center rounded-[7px] border text-[12.5px] font-semibold whitespace-nowrap transition ${
+        compact ? 'gap-[3px] px-[7px]' : 'gap-1.5 px-[9px]'
+      } ${
+        open
+          ? 'border-danger bg-danger text-danger-fg'
+          : 'border-[color-mix(in_srgb,var(--danger)_35%,var(--border))] bg-[color-mix(in_srgb,var(--danger)_7%,var(--surface))] text-danger hover:bg-[color-mix(in_srgb,var(--danger)_12%,var(--surface))]'
+      }`}
+    >
+      <svg
+        width={14}
+        height={14}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </svg>
+      {/* 좁은 데스크톱에서는 글자를 빼고 개수만 보여 헤더가 넘치지 않게 한다 */}
+      {!compact && <span className="hidden xl:inline">밀린 일</span>}
+      {count}
+    </button>
+  );
+}
 
 function ViewPill({
   view,
@@ -89,24 +142,37 @@ export function CalendarHeader({
   onToday,
   onAdd,
   renderFilter,
+  overdueCount = 0,
+  overdueOpen = false,
+  onOverdueClick,
 }: CalendarHeaderProps) {
+  const overdue = (compact: boolean) =>
+    overdueCount > 0 && (
+      <OverdueButton
+        count={overdueCount}
+        open={overdueOpen}
+        compact={compact}
+        onClick={onOverdueClick}
+      />
+    );
+
   return (
     <>
       {/* 데스크톱 */}
       <div className="hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-5 md:flex">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
           <h3 className="flex items-center gap-2 text-[17px] font-bold tracking-[-0.01em] whitespace-nowrap text-text">
             {title}
           </h3>
           {range && <span className="text-[13px] whitespace-nowrap text-text-subtle">{range}</span>}
-          <div className="ml-1 flex items-center gap-0.5">
+          <div className="ml-1 flex shrink-0 items-center gap-0.5">
             <button type="button" onClick={onPrev} className={ICON_BTN} aria-label="이전">
               <Icon d={PREV} />
             </button>
             <button
               type="button"
               onClick={onToday}
-              className="h-7 rounded-control border border-border-strong bg-surface px-2.5 text-[12.5px] font-medium text-text transition hover:bg-surface-muted"
+              className="h-7 rounded-control border border-border-strong bg-surface px-2.5 text-[12.5px] font-medium whitespace-nowrap text-text transition hover:bg-surface-muted"
             >
               오늘
             </button>
@@ -115,13 +181,14 @@ export function CalendarHeader({
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
+          {overdue(false)}
           {renderFilter?.(false)}
           <ViewPill view={view} onViewChange={onViewChange} />
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex h-8 items-center gap-1.5 rounded-control bg-accent px-3 text-[13px] font-medium text-accent-fg transition hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-control bg-accent px-3 text-[13px] font-medium whitespace-nowrap text-accent-fg transition hover:opacity-90"
           >
             <Icon d={PLUS} />새 일정
           </button>
@@ -153,6 +220,7 @@ export function CalendarHeader({
             </button>
           </div>
           <div className="flex items-center gap-1.5">
+            {overdue(true)}
             {renderFilter?.(true)}
             <ViewPill view={view} onViewChange={onViewChange} />
           </div>

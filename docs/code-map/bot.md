@@ -4,7 +4,7 @@
 
 > 자동 생성 파일이다. 직접 고치지 말고 `yarn code-map`으로 다시 만든다.
 
-`src/` 아래 소스 파일 194개, 22109줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
+`src/` 아래 소스 파일 194개, 22112줄이고 테스트 파일은 83개다. 줄 수는 테스트를 뺀 값이다.
 역할 칸에는 파일 맨 위 주석의 첫 문장을 옮겼고, 주석이 없는 파일은 비워 뒀다. export 칸의 function에는 화살표 함수로 선언한 const도 들어간다.
 
 ## `src`
@@ -204,7 +204,7 @@
 | `queries-notification.ts` | 23 | 알림 설정 쿼리. | function: `queryNotificationSettings`<br>type: `NotificationSettingRow` |
 | `queries-reminder.ts` | 86 | 리마인더 쿼리. | function: `queryDueReminders`, `queryActiveReminderTimes`, `deactivateReminder`, `decrementReminderCount`<br>type: `ReminderRow` |
 | `queries-routine.ts` | 177 | 루틴 쿼리: 타입 · 빈도 헬퍼 · 템플릿/기록 조회와 변경. | function: `isUnknownFrequency`, `shouldCreateToday`, `frequencyBadge`, `queryActiveTemplates`, `queryTodayRecords`, `queryExistingTemplateIds`, `queryLastRecordDate`, `createRecord`, `completeRecord`<br>type: `RoutineTrackingMode`, `RoutineTemplateRow`, `RoutineRecordRow` |
-| `queries-schedule.ts` | 141 | 일정 쿼리: 타입 · 조회 · 상태 변경. | function: `queryTodaySchedules`, `queryBacklogSchedules`, `countOverdueTasks`, `moveScheduleToDate`, `updateScheduleStatus`, `deleteSchedule`, `toggleScheduleImportant`, `postponeSchedule`<br>type: `ScheduleRow` |
+| `queries-schedule.ts` | 144 | 일정 쿼리: 타입 · 조회 · 상태 변경. | function: `queryTodaySchedules`, `queryBacklogSchedules`, `countOverdueTasks`, `moveScheduleToDate`, `updateScheduleStatus`, `deleteSchedule`, `toggleScheduleImportant`, `postponeSchedule`<br>type: `ScheduleRow` |
 | `queries-sleep.ts` | 61 | 수면 쿼리 (Home 탭): 타입 · 조회. | function: `querySleepForHome`, `querySleepEventsForHome`<br>type: `SleepRecordRow`, `SleepEventRow` |
 
 ## `src/shared/life-signal-evaluators`

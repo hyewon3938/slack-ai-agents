@@ -1,6 +1,7 @@
 import { query, queryOne } from '@/lib/db';
 import type { RecurrenceKind, RecurrenceRow, ScheduleRow } from '@/features/schedule/lib/types';
 import type { CategoryRow } from '@/lib/types';
+import type { BulkScheduleUpdate, OverdueRow } from '@/features/schedule/lib/overdue';
 
 // ─── 일정 조회 ──────────────────────────────────────────
 
@@ -54,6 +55,34 @@ export const queryBacklogSchedules = async (userId: number): Promise<ScheduleRow
          c.name NULLS LAST,
          s.important DESC, s.title`,
       [userId],
+    )
+  ).rows;
+
+/**
+ * 밀린 일 조회 (#711). 봇 countOverdueTasks와 같은 정의다:
+ * 할 일(task) 타입 + 상태 todo + 끝난 날(end_date, 없으면 date)이 오늘보다 앞.
+ * postpone_count는 schedule_changes의 날짜 변경 가운데 뒤로 미룬 횟수. 백로그 이동은 세지 않는다.
+ */
+export const queryOverdueSchedules = async (
+  userId: number,
+  today: string,
+): Promise<OverdueRow[]> =>
+  (
+    await query<OverdueRow>(
+      `SELECT ${SCHEDULE_SELECT},
+         (SELECT COUNT(*)::int FROM schedule_changes sc
+           WHERE sc.schedule_id = s.id AND sc.user_id = s.user_id
+             AND sc.change_type = 'date_changed'
+             AND sc.before_value->>'date' IS NOT NULL AND sc.after_value->>'date' IS NOT NULL
+             AND (sc.after_value->>'date')::date > (sc.before_value->>'date')::date) AS postpone_count
+       FROM schedules s
+       LEFT JOIN categories c ON c.id = s.category_id
+       LEFT JOIN categories p ON p.id = c.parent_id
+       WHERE s.user_id = $1 AND s.status = 'todo' AND s.date IS NOT NULL
+         AND COALESCE(s.end_date, s.date) < $2
+         AND COALESCE(c.type, p.type, 'task') = 'task'
+       ORDER BY COALESCE(s.end_date, s.date), s.id`,
+      [userId, today],
     )
   ).rows;
 
@@ -155,6 +184,26 @@ export const updateSchedule = async (
   );
   return result.rows[0] ?? null;
 };
+
+/**
+ * 여러 일정의 날짜·상태를 한 문장으로 바꾼다 (#711 밀린 일 일괄 적용과 되돌리기).
+ * 다른 사용자의 id는 WHERE에서 걸러져 바뀌지 않는다. 바뀐 id 목록을 돌려준다.
+ * 날짜 변경 기록은 DB 트리거가 남긴다 (ADR-0054).
+ */
+export const bulkUpdateSchedules = async (
+  userId: number,
+  updates: BulkScheduleUpdate[],
+): Promise<number[]> =>
+  (
+    await query<{ id: number }>(
+      `UPDATE schedules s
+       SET date = v.date, end_date = v.end_date, status = v.status
+       FROM jsonb_to_recordset($2::jsonb) AS v(id int, date date, end_date date, status text)
+       WHERE s.user_id = $1 AND s.id = v.id
+       RETURNING s.id`,
+      [userId, JSON.stringify(updates)],
+    )
+  ).rows.map((r) => r.id);
 
 export const deleteSchedule = async (userId: number, id: number): Promise<boolean> => {
   const result = await query('DELETE FROM schedules WHERE user_id = $1 AND id = $2', [userId, id]);

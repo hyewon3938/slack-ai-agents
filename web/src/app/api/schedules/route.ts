@@ -5,9 +5,11 @@ import {
   validateCategoryOwnership,
   querySchedulesByRange,
   queryBacklogSchedules,
+  queryOverdueSchedules,
 } from '@/features/schedule/lib/queries';
 import { isValidStatus, validateScheduleTimes } from '@/features/schedule/lib/types';
 import { validateFields } from '@/lib/validation';
+import { getTodayISO } from '@/lib/kst';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +22,15 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const backlog = searchParams.get('backlog');
+    const overdue = searchParams.get('overdue');
     const from = searchParams.get('from');
     const to = searchParams.get('to');
+
+    // 밀린 일 (#711). 오늘은 서버의 KST 날짜로 정해 봇 집계와 같은 날을 기준으로 삼는다
+    if (overdue === 'true') {
+      const data = await queryOverdueSchedules(userId, getTodayISO());
+      return NextResponse.json({ data });
+    }
 
     if (backlog === 'true') {
       const data = await queryBacklogSchedules(userId);
