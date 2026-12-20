@@ -84,15 +84,15 @@ function varsOf(colorKey: string): Record<string, string> {
 
 describe('getCategoryVars', () => {
   it('프리셋 이름에서 색상과 채도 변수를 만든다', () => {
-    // violet #ddd6fe → h 251
-    expect(varsOf('violet')).toEqual({ '--cat-h': '251', '--cat-s': '40%' });
+    // violet #ddd6fe → h 251, s 95
+    expect(varsOf('violet')).toEqual({ '--cat-h': '251', '--cat-s': '85%' });
   });
 
-  it('채도는 40%를 넘기지 않는다', () => {
-    expect(varsOf('#ff5733')['--cat-s']).toBe('40%');
+  it('채도는 85%를 넘기지 않는다', () => {
+    expect(varsOf('#ff5733')['--cat-s']).toBe('85%');
   });
 
-  it('채도가 40%보다 낮으면 그대로 쓴다', () => {
+  it('채도가 85%보다 낮으면 그대로 쓴다', () => {
     // #8f9fa8: s 13
     expect(varsOf('#8f9fa8')['--cat-s']).toBe('13%');
   });
